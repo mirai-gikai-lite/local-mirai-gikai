@@ -1,9 +1,24 @@
 import { describe, expect, it } from "vitest";
+import { adapt } from "./adapter";
 import { readCouncil } from "./data";
 import example from "./example.json";
-import { renderPage } from "./page";
+import { createLoaders } from "./loaders";
+
+function view(data: ReturnType<typeof readCouncil>) {
+  return adapt(data, "2026-12-14");
+}
 
 describe("JSON静的公開", () => {
+  it("会期がない場合は閉会中と断定しない", async () => {
+    const loaders = createLoaders(
+      view(readCouncil({ site: example.site, council_sessions: [] }))
+    );
+    expect(await loaders.loadTopHeroData()).toMatchObject({
+      currentSession: null,
+      preparing: true,
+    });
+    expect((await loaders.loadHomeData()).billsByTag).toEqual([]);
+  });
   it("行IDが違っても同じ議案への二重投票と同じ難易度の解説を拒否する", () => {
     for (const [table, row] of Object.entries({
       bill_contents: example.bill_contents[0],
@@ -21,8 +36,8 @@ describe("JSON静的公開", () => {
       ).toThrow(/bill_id .*重複/);
     }
   });
-  it("新しい会期から順に表示し、別会期の質問や議案を混ぜない", () => {
-    const html = renderPage(
+  it("新しい会期から順に表示し、別会期の質問や議案を混ぜない", async () => {
+    const model = view(
       readCouncil({
         ...example,
         council_sessions: [
@@ -31,13 +46,16 @@ describe("JSON静的公開", () => {
         ],
       })
     );
-    const first = html.split("</article>")[0];
-    expect(first).toContain("翌年の臨時会");
-    expect(first).not.toMatch(/市立図書館|返却ポスト/);
-    expect(html).toContain("市立図書館");
+    const loaders = createLoaders(model);
+    expect(model.sessions.map((s) => s.id)).toEqual(["s2", "s1"]);
+    expect(await loaders.getBillsByCouncilSession("s2")).toEqual([]);
+    expect(await loaders.getGeneralQuestionsBySession("s2")).toEqual([]);
+    expect((await loaders.getBillsByCouncilSession("s1"))[0].name).toContain(
+      "市立図書館"
+    );
   });
   it("会期、議案、解説、質問、委員会と賛否をIDで結合する", () => {
-    const html = renderPage(
+    const model = view(
       readCouncil({
         ...example,
         faction_stances: [
@@ -53,20 +71,22 @@ describe("JSON静的公開", () => {
         ],
       })
     );
-    for (const label of [
-      "12月定例会",
-      "委員会審査中",
-      "午後6時",
-      "返却ポスト",
-      "人員配置",
-      "見本の会　条件付き賛成",
-      "見本 花子　欠席",
-      "noindex",
-    ])
-      expect(html).toContain(label);
+    expect(model.hero.currentSession?.name).toBe("12月定例会");
+    expect(model.bills[0].bill_content?.summary).toContain("午後6時");
+    expect(model.bills[0].hard_content?.content).toContain("20時");
+    expect(model.bills[0].member_stances[0]).toMatchObject({
+      member: { name: "見本 花子" },
+      stance: "absent",
+    });
+    expect(model.bills[0].faction_stances[0]).toMatchObject({
+      faction: { display_name: "見本の会" },
+      stance: "conditional_for",
+    });
+    expect(model.questions[0].topics[0].answer_summary).toContain("返却ポスト");
+    expect(model.meetings[0].summary).toContain("人員配置");
   });
   it("下書きと予告の本文・付随データ・原文をHTMLに含めない", () => {
-    const html = renderPage(
+    const model = view(
       readCouncil({
         ...example,
         bills: [{ ...example.bills[0], publish_status: "draft" }],
@@ -81,12 +101,12 @@ describe("JSON静的公開", () => {
         ],
       })
     );
-    expect(html).not.toMatch(
+    expect(JSON.stringify(model)).not.toMatch(
       /図書館|返却ポスト|人員配置|非公開の論点|bill.pdf/
     );
   });
-  it("公開対象の文字列をエスケープし原文は除外する", () => {
-    const html = renderPage(
+  it("原文は公開用のデータに含めない", () => {
+    const model = view(
       readCouncil({
         ...example,
         general_questions: [
@@ -98,14 +118,39 @@ describe("JSON静的公開", () => {
         ],
       })
     );
-    expect(html).toContain("&lt;script&gt;");
-    expect(html).not.toMatch(/<script>|内部メモ/);
+    expect(model.questions[0]).not.toHaveProperty("raw_text");
+  });
+  it("非現職のプロフィールを出力せず過去の賛否に氏名だけを残す", async () => {
+    const data = view(
+      readCouncil({
+        ...example,
+        council_members: [
+          {
+            ...example.council_members[0],
+            is_active: false,
+            official_profile_url: "https://example.org/inactive",
+          },
+        ],
+        bill_member_stances: [
+          { id: "vote", bill_id: "b1", member_id: "m1", stance: "for" },
+        ],
+      })
+    );
+    expect(data.members).toEqual([]);
+    expect(await createLoaders(data).getMemberDetail("m1")).toBeNull();
+    expect(data.bills[0].member_stances[0].member).toMatchObject({
+      slug: "",
+      name: "見本 花子",
+      factionName: null,
+    });
+    expect(JSON.stringify(data)).not.toContain("/inactive");
   });
   it("公開状態の欠落・不正なURL・重複ID・参照切れを拒否する", () => {
     const bill = example.bills[0];
     for (const change of [
       { publish_status: undefined },
       { pdf_url: "javascript:alert(1)" },
+      { id: "../unsafe" },
       { council_session_id: "missing" },
     ]) {
       expect(() =>

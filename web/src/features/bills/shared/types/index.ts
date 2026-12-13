@@ -54,7 +54,7 @@ export type FactionStance = {
 
 export type MemberStance = {
   id: string;
-  stance: StanceTypeEnum;
+  stance: StanceTypeEnum | "absent" | "other";
   comment: string | null;
   member: {
     id: string;
@@ -156,7 +156,9 @@ export function getBillStatusLabel(status: BillStatusEnum): string {
   }
 }
 
-export const STANCE_LABELS: Record<StanceTypeEnum, string> = {
+export const STANCE_LABELS: Record<MemberStance["stance"], string> = {
+  absent: "欠席",
+  other: "その他",
   for: "賛成",
   against: "反対",
   neutral: "中立",

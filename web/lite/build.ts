@@ -1,16 +1,309 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { adapt } from "./adapter";
 import { readCouncil } from "./data";
-import { renderPage } from "./page";
+import { createLoaders } from "./loaders";
 
-const path = process.env.GIKAI_JSON;
-if (!path)
-  throw new Error(
-    "GIKAI_JSON に入力ファイルを指定してください（例: web/lite/example.json）。"
+const input = process.env.GIKAI_JSON;
+if (!input) throw new Error("GIKAI_JSON に入力ファイルを指定してください");
+const data = readCouncil(
+  JSON.parse(readFileSync(resolve("..", input), "utf8"))
+);
+const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+const model = adapt(data, today);
+const { site } = data;
+const city = site.cityName ?? site.name.split("＠").at(-1) ?? site.name;
+const url = new URL(process.env.GIKAI_URL ?? "http://localhost:3000/");
+const prefix = url.pathname.replace(/\/$/, "");
+if (!/^https?:$/.test(url.protocol) || !/^([/][A-Za-z0-9_-]+)*$/.test(prefix))
+  throw new Error("GIKAI_URL が不正です");
+const root = ".lite-site";
+const read = (p: string) => readFileSync(p, "utf8");
+function write(path: string, value: string) {
+  const target = join(root, path);
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, value);
+}
+const dual = model.bills.some(
+  (b) => b.hard_content && b.bill_content?.difficulty_level === "normal"
+);
+function generate(level: "normal" | "hard") {
+  const base = prefix + (level === "hard" ? "/hard" : "");
+  // Stage only the public routes. The original Next project and database builds stay untouched.
+  rmSync(join(root, "src"), { recursive: true, force: true });
+  cpSync("src", join(root, "src"), {
+    recursive: true,
+    filter: (p) =>
+      !/(^|[\\/])(app|__tests__|middleware.ts)([\\/]|$)|\.test\./.test(p),
+  });
+  rmSync(join(root, "public"), { recursive: true, force: true });
+  cpSync("public", join(root, "public"), { recursive: true, force: true });
+  cpSync("postcss.config.mjs", join(root, "postcss.config.mjs"));
+  write(
+    "tsconfig.json",
+    JSON.stringify({
+      include: ["src/app/**/*.tsx"],
+      compilerOptions: {
+        strict: true,
+        skipLibCheck: true,
+        esModuleInterop: true,
+        target: "ES2019",
+        paths: { "@/*": ["./src/*"] },
+        jsx: "react-jsx",
+        moduleResolution: "bundler",
+        module: "esnext",
+        resolveJsonModule: true,
+      },
+    })
   );
-const input = resolve(process.cwd(), "..", path);
-const html = renderPage(readCouncil(JSON.parse(readFileSync(input, "utf8"))));
-mkdirSync("out-json", { recursive: true });
-copyFileSync("lite/style.css", "out-json/style.css");
-writeFileSync("out-json/index.html", html);
-console.log("Generated web/out-json/index.html");
+  write(
+    "next.config.mjs",
+    `export default {output:"export",basePath:${JSON.stringify(base)},trailingSlash:true,images:{unoptimized:true},experimental:{cpus:3},}`
+  );
+  write(
+    "src/app/globals.css",
+    read("src/app/globals.css").replace(
+      "../../node_modules",
+      "../../../node_modules"
+    ) + '\n@source "../";\n'
+  );
+  write(
+    "src/app/layout.tsx",
+    read("src/app/layout.tsx")
+      .replace('url: "/ogp.jpg"', `url: "${base}/ogp.jpg"`)
+      .replace('manifest: "/manifest.json",', "")
+      .replaceAll("index: true,", `index: ${!site.sample && !site.preparing},`)
+  );
+  write(
+    "src/app/(main)/layout.tsx",
+    read("src/app/(main)/layout.tsx")
+      .replace("<SpeedInsights />", "")
+      .replace(
+        '<GoogleAnalytics gaId={env.analytics.gaTrackingId ?? ""} />',
+        ""
+      )
+  );
+  write("src/app/faq/page.tsx", read("src/app/faq/page.tsx"));
+  const { sessions, bills, questions, meetings, members, archives } = model;
+  // Don't publish the DB template's jurisdiction or chat data policy as a municipality's own.
+  for (const [route, title] of [
+    ["terms", "利用規約"],
+    ["privacy", "プライバシーポリシー"],
+  ]) {
+    write(
+      `src/app/(main)/${route}/page.tsx`,
+      `
+import {LegalPageLayout,LegalParagraph} from "@/components/layouts/legal-page-layout";
+import {siteConfig} from "@/config/site.config";
+export default function Notice(){return <LegalPageLayout title="${title}" className="pt-24 md:pt-12">
+ <LegalParagraph>このサイトは議会情報の閲覧専用です。AIチャット、インタビュー、投稿機能はありません。</LegalParagraph>
+ <LegalParagraph>${title}の詳細は準備中です。お問い合わせは <a className="underline" href={siteConfig.operator.contactUrl}>{siteConfig.operator.name}</a> までお願いします。</LegalParagraph>
+</LegalPageLayout>}`
+    );
+  }
+  const slugs = sessions.map(({ slug }) => ({ slug }));
+  const routes: Record<string, object[] | null> = {
+    "": null,
+    bills: null,
+    questions: null,
+    committees: null,
+    sessions: null,
+    members: null,
+
+    "bills/[id]": bills.map(({ id }) => ({ id })),
+    "questions/[id]": questions.map(({ id }) => ({ id })),
+    "members/[slug]": members.map(({ slug }) => ({ slug })),
+    "committees/[slug]": archives.map(({ slug }) => ({ slug })),
+    "committees/[slug]/[meetingId]": meetings.map((m) => ({
+      slug: m.committeeSlug,
+      meetingId: m.id,
+    })),
+    "sessions/[slug]/bills": slugs,
+    "sessions/[slug]/questions": slugs,
+  };
+  for (const [route, params] of Object.entries(routes)) {
+    if (params && !params.length) continue;
+    const file = join("src/app/(main)", route, "page.tsx");
+    let page = read(file)
+      .replace('new URL("/ogp.jpg",', `new URL("${base}/ogp.jpg",`)
+      .replace('export const dynamic = "force-dynamic";', "");
+    if (!route)
+      page = page.replace(
+        "<BillsSessionProgressCard",
+        "<BillsSessionProgressCard preparing={heroData.preparing}"
+      );
+    if (params)
+      page +=
+        "\nexport function generateStaticParams(){return " +
+        JSON.stringify(params) +
+        ";}";
+    const latest = sessions.find((s) =>
+      route === "bills"
+        ? s.hasBills
+        : route === "questions"
+          ? s.hasQuestions
+          : false
+    );
+    if (latest)
+      page = `import Page from "@/app/(main)/sessions/[slug]/${route}/page";
+ export default function Latest(){return <Page params={Promise.resolve({slug:${JSON.stringify(latest.slug)}})}/>}`;
+    write(file, page);
+  }
+  const config = {
+    siteName: site.name,
+    cityName: city,
+    councilName: city + "議会",
+    siteDescription: city + "議会の議案と質問・答弁を紹介する非公式サイトです",
+    keywords: [city, site.name],
+    twitterHashtag: "みらい議会" + city,
+    councilBaseUrl: site.councilUrl ?? "",
+    councilBillsDetailUrl: site.councilUrl ?? "",
+    sourceCodeUrl: site.sourceCodeUrl,
+    operator: {
+      name: site.operator,
+      contactUrl: site.contactUrl ?? site.sourceCodeUrl,
+      disclosure: [
+        site.sample ? "動作確認用の架空データです" : "",
+        site.preparing ? "データ準備中" : "",
+        site.operator,
+        "更新日 " + site.updated,
+      ]
+        .filter(Boolean)
+        .join("　"),
+    },
+    externalLinks: { report: site.contactUrl ?? "" },
+    features: {
+      aiChat: false,
+      aiInterview: false,
+      pressConferences: false,
+      search: false,
+    },
+  };
+  write(
+    "src/config/site.config.ts",
+    `
+import { siteConfig as defaults } from "../../../src/config/site.config";
+const custom = ${JSON.stringify(config)};
+export const siteConfig = {
+ ...defaults,...custom,
+ operator:{...defaults.operator,...custom.operator},
+ features:{...defaults.features,...custom.features},
+ externalLinks:{...defaults.externalLinks,...custom.externalLinks}
+};`
+  );
+  write(
+    "src/lib/utils/url.ts",
+    `export async function getOrigin(){return ${JSON.stringify(url.origin + base)}}`
+  );
+  write(
+    "src/public-data.json",
+    JSON.stringify({
+      ...model,
+      bills: bills.map(({ hard_content, ...bill }) => ({
+        ...bill,
+        bill_content:
+          level === "hard"
+            ? (hard_content ?? bill.bill_content)
+            : bill.bill_content,
+      })),
+    })
+  );
+  write(
+    "src/loaders.ts",
+    read("lite/loaders.ts").replace('"./adapter"', '"../../lite/adapter"') +
+      `
+import payload from "./public-data.json";
+export const loaders=createLoaders(payload as unknown as PublicData,"${level}");`
+  );
+  for (const name of Object.keys(createLoaders(model))) {
+    const filename =
+      name.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()) + ".ts";
+    const paths = readdirSync("src/features")
+      .map((f) => "src/features/" + f + "/server/loaders/" + filename)
+      .filter((p) => existsSync(p));
+    if (paths.length !== 1) throw new Error(filename);
+    const types =
+      name === "loadTopHeroData"
+        ? "export type InSessionCounts = {deliberatingBills:number;questioners:number};"
+        : "";
+    write(
+      paths[0],
+      `${types}import {loaders} from "@/loaders";export const ${name}=loaders.${name};`
+    );
+  }
+  write(
+    "src/features/interview-report/server/components/bill-interview-opinions-section.tsx",
+    "export function BillInterviewOpinionsSection(_props:Record<string,unknown>){return null}"
+  );
+  if (dual) {
+    write(
+      "src/features/bill-difficulty/server/actions/set-difficulty-level.ts",
+      `
+ export async function setDifficultyLevel(level:"normal"|"hard"){
+ const url=new URL(window.location.href);
+ url.pathname=${JSON.stringify(prefix)}+(level==="hard"?"/hard":"")+url.pathname.slice(${base.length});
+ url.searchParams.delete("difficulty");
+ window.location.replace(url.toString());
+ }`
+    );
+  } else {
+    write(
+      "src/components/layouts/desktop-menu/difficulty-toggle.tsx",
+      "export function DesktopMenuDifficultyToggle(){return null}"
+    );
+    write(
+      "src/features/bill-difficulty/client/components/difficulty-selector.tsx",
+      "export function DifficultySelector(_props:Record<string,unknown>){return null}"
+    );
+    write(
+      "src/features/bills/server/components/bill-detail/difficulty-info-card.tsx",
+      "export function DifficultyInfoCard(){return null}"
+    );
+  }
+  // Next Link adds basePath itself. Public images and ordinary anchors do not.
+  for (const f of readdirSync(join(root, "src"), {
+    recursive: true,
+    encoding: "utf8",
+  })) {
+    if (!f.endsWith(".tsx")) continue;
+    const path = join("src", f);
+    const code = read(join(root, path));
+    const updated = code
+      .replace(
+        /(["'`])\/(icons|img|images|illustrations)\//g,
+        "$1" + base + "/$2/"
+      )
+      .replace('href="/faq"', `href="${base}/faq/"`);
+    if (updated !== code) write(path, updated);
+  }
+  execFileSync(
+    process.execPath,
+    [require.resolve("next/dist/bin/next"), "build", root],
+    {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        NEXT_PUBLIC_GIKAI_STATIC: "1",
+        NEXT_PUBLIC_WEB_URL: url.origin + base,
+        NEXT_PUBLIC_SUPABASE_URL: "https://offline.invalid",
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: "offline",
+        NEXT_TELEMETRY_DISABLED: "1",
+      },
+    }
+  );
+  const dest = level === "hard" ? "out-json/hard" : "out-json";
+  rmSync(dest, { recursive: true, force: true });
+  cpSync(join(root, "out"), dest, { recursive: true });
+}
+generate("normal");
+writeFileSync("out-json/.nojekyll", "");
+if (dual) generate("hard");

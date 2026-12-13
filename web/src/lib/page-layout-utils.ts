@@ -10,7 +10,7 @@ import { siteConfig } from "@/config/site.config";
 
 /** 議案詳細ページ（/bills/[id]）- サブパスは除外 */
 export function isBillDetailPage(pathname: string): boolean {
-  return /\/bills\/[^/]+$/.test(pathname);
+  return /\/bills\/[^/]+\/?$/.test(pathname);
 }
 
 /** メインページ（TOP、議案詳細）かどうかを判定 */

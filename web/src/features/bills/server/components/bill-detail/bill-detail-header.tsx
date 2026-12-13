@@ -87,6 +87,14 @@ export async function BillDetailHeader({
         <p className="text-sm text-muted-foreground font-medium mb-4">
           {bill.name}
         </p>
+        {process.env.NEXT_PUBLIC_GIKAI_STATIC === "1" && bill.pdf_url && (
+          <a
+            className="text-sm text-primary-accent underline"
+            href={bill.pdf_url}
+          >
+            {bill.bill_number} 原資料を見る
+          </a>
+        )}
         {opinionCount != null && opinionCount > 0 && (
           <Link
             href={routes.billOpinions(bill.id) as Route}

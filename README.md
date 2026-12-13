@@ -17,7 +17,8 @@ $env:GIKAI_JSON = "web/lite/example.json"
 pnpm build:json
 ```
 
-`web/out-json/index.html` を開いて確認できます。サンプルは架空です。
+`pnpm dlx serve web/out-json -l 3000` で起動し、`http://localhost:3000/` から確認します。サンプルは架空です。
+公開時はビルド前に `GIKAI_URL` にサブパスを含む公開URLを設定してください。
 実運用の入力形式と公開手順は [Lite の説明](web/lite/README.md) を参照してください。
 通常の `pnpm dev` / `pnpm build` は従来の Supabase 版です。
 

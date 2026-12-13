@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 
 type FaqItem = {
   question: string;
+  requiresChat?: boolean;
   answer: React.ReactNode;
 };
 
@@ -101,6 +102,7 @@ const faqs: FaqItem[] = [
     ),
   },
   {
+    requiresChat: true,
     question: "AIアシスタントとの対話履歴はサーバー上に残りますか？",
     answer: (
       <>
@@ -147,12 +149,14 @@ export default function FaqPage() {
       className="pt-24 md:pt-12"
     >
       <Container className="space-y-10">
-        {faqs.map((faq) => (
-          <section key={faq.question} className="space-y-3">
-            <LegalSectionTitle>{faq.question}</LegalSectionTitle>
-            <LegalParagraph>{faq.answer}</LegalParagraph>
-          </section>
-        ))}
+        {faqs
+          .filter((faq) => !faq.requiresChat || siteConfig.features.aiChat)
+          .map((faq) => (
+            <section key={faq.question} className="space-y-3">
+              <LegalSectionTitle>{faq.question}</LegalSectionTitle>
+              <LegalParagraph>{faq.answer}</LegalParagraph>
+            </section>
+          ))}
       </Container>
     </LegalPageLayout>
   );

@@ -3,7 +3,6 @@ import type {
   BillDiscussionSpeakerRole,
   BillStanceGranularity,
   MemberStance,
-  StanceTypeEnum,
 } from "../types";
 
 export type MemberStanceBucketKey = "for" | "against" | "other";
@@ -35,7 +34,7 @@ export function resolveBillStanceGranularity(params: {
 }
 
 export function classifyStanceBucket(
-  stance: StanceTypeEnum
+  stance: MemberStance["stance"]
 ): MemberStanceBucketKey {
   switch (stance) {
     case "for":

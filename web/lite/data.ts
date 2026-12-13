@@ -5,7 +5,8 @@ const enums = Constants.public.Enums;
 const text = z.string().trim().min(1);
 const httpUrl = z.url({ protocol: /^https?$/ });
 const url = httpUrl.nullish();
-const row = z.object({ id: text });
+const segment = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/);
+const row = z.object({ id: segment });
 const article = row.extend({
   publish_status: z.enum(enums.bill_publish_status),
 });
@@ -23,6 +24,10 @@ export const dataset = z
     site: z.object({
       name: text,
       operator: text,
+      cityName: text.optional(),
+      councilUrl: url,
+      contactUrl: url,
+      preparing: z.boolean().default(false),
       sourceCodeUrl: httpUrl,
       updated: z.iso.date(),
       sample: z.boolean().default(false),
@@ -30,6 +35,7 @@ export const dataset = z
     council_sessions: z.array(
       row.extend({
         name: text,
+        slug: segment.optional(),
         start_date: z.iso.date(),
         end_date: z.iso.date().nullish(),
         council_url: url,
@@ -40,6 +46,9 @@ export const dataset = z
         article.extend({
           council_session_id: text,
           bill_number: text,
+          is_featured: z.boolean().default(false),
+          thumbnail_url: url,
+          published_at: z.iso.datetime({ offset: true }).nullish(),
           name: text,
           status: z.enum(enums.bill_status_enum),
           pdf_url: url,
@@ -79,6 +88,7 @@ export const dataset = z
         row.extend({
           name: text,
           faction_id: text.nullish(),
+          slug: segment.optional(),
           official_profile_url: url,
           is_active: z.boolean(),
         })
@@ -105,6 +115,7 @@ export const dataset = z
     committee_meetings: z
       .array(
         article.extend({
+          committee_slug: segment.optional(),
           committee_name: text,
           title: text,
           meeting_date: z.iso.date(),

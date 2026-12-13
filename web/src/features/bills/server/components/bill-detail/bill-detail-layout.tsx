@@ -37,7 +37,9 @@ export async function BillDetailLayout({
       (bill.faction_stances && bill.faction_stances.length > 0));
 
   const showMemberStances =
-    stanceGranularity === "member" &&
+    (stanceGranularity === "member" ||
+      (process.env.NEXT_PUBLIC_GIKAI_STATIC === "1" &&
+        !!bill.member_stances?.length)) &&
     (bill.status === "preparing" ||
       (bill.member_stances && bill.member_stances.length > 0));
 

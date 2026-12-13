@@ -1,6 +1,7 @@
 {
   "site": {
     "name": "みらい議会＠見本市",
+    "cityName": "見本市",
     "operator": "見本市の有志（架空）",
     "updated": "2026-12-14",
     "sample": true,
@@ -34,6 +35,14 @@
       "difficulty_level": "normal",
       "summary": "平日の閉館を午後6時から8時に変更する案です。",
       "content": "実施日はまだ決まっていません。"
+    },
+    {
+      "id": "c2",
+      "bill_id": "b1",
+      "difficulty_level": "hard",
+      "title": "図書館条例の改正案",
+      "summary": "開館時間の変更案です。",
+      "content": "平日の閉館時刻を18時から20時に変更します。"
     }
   ],
   "general_questions": [

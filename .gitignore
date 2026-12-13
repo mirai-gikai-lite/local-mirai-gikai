@@ -1,5 +1,6 @@
 node_modules
 /web/out-json/
+/web/.lite-site/
 
 # misc
 .DS_Store

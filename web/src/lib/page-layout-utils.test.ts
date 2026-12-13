@@ -13,6 +13,7 @@ import {
 describe("isBillDetailPage", () => {
   it("returns true for bill detail pages", () => {
     expect(isBillDetailPage("/bills/abc-123")).toBe(true);
+    expect(isBillDetailPage("/bills/abc-123/")).toBe(true);
     expect(isBillDetailPage("/preview/bills/abc-123")).toBe(true);
   });
 

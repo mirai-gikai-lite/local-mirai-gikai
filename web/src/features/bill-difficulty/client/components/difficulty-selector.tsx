@@ -4,11 +4,11 @@ import type { CSSProperties } from "react";
 import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { setDifficultyLevel } from "../../server/actions/set-difficulty-level";
+import type { DifficultyLevelEnum } from "../../shared/types";
 import {
   saveScrollDistanceFromBottom,
   useRestoreScrollFromBottom,
 } from "../hooks/use-scroll-from-bottom";
-import type { DifficultyLevelEnum } from "../../shared/types";
 
 interface DifficultySelectorProps {
   currentLevel: DifficultyLevelEnum;
@@ -39,6 +39,8 @@ export function DifficultySelector({
 
     try {
       await setDifficultyLevel(newLevel);
+      // The static build navigates directly to the alternate export.
+      if (process.env.NEXT_PUBLIC_GIKAI_STATIC === "1") return;
 
       if (scrollToTop) {
         // スクロール位置をトップに戻す

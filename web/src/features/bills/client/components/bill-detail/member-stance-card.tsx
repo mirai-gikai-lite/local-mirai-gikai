@@ -119,7 +119,7 @@ export function MemberStanceCard({
                         );
                         return (
                           <li key={item.id}>
-                            {siteConfig.features.members ? (
+                            {siteConfig.features.members && item.member.slug ? (
                               <Link
                                 href={
                                   routes.memberDetail(item.member.slug) as Route

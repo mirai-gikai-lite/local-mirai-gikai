@@ -14,6 +14,7 @@ type Props = {
   nextSession: CouncilSession | null;
   today: string;
   counts: InSessionCounts | null;
+  preparing?: boolean;
   showBills: boolean;
   showGeneralQuestions: boolean;
 };
@@ -34,6 +35,7 @@ export function BillsSessionProgressCard({
   nextSession,
   today,
   counts,
+  preparing,
   showBills,
   showGeneralQuestions,
 }: Props) {
@@ -43,10 +45,10 @@ export function BillsSessionProgressCard({
         <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="rounded-full bg-mirai-surface-warm px-3 py-1 text-xs font-bold text-archive-beige-text">
-              閉会中
+              {preparing ? "準備中" : "閉会中"}
             </span>
             <span className="text-sm font-medium text-mirai-text">
-              現在は閉会中です
+              {preparing ? "議会データを準備しています" : "現在は閉会中です"}
             </span>
           </div>
           {nextSession && (
