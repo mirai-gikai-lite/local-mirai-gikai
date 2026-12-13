@@ -47,6 +47,7 @@
   "files": {
     "includes": [
       "web/src/**/*",
+      "web/lite/**/*",
       "admin/src/**/*",
       "tests/**/*",
       "!.claude/worktrees"

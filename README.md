@@ -1,5 +1,28 @@
 # みらい議会 地方議会版 ベーステンプレート
 
+## DBなしで公開する（Lite・JSONモード）
+
+このForkでは2026年12月14日に、公開用JSONからHTMLとCSSを生成する方式を追加しました。
+Node.js 24 と pnpm を用意し、リポジトリのルートで実行します。Supabase・Docker・APIキーは不要です。
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+GIKAI_JSON=web/lite/example.json pnpm build:json
+```
+
+PowerShell では2行目の代わりに次を実行します。
+
+```powershell
+$env:GIKAI_JSON = "web/lite/example.json"
+pnpm build:json
+```
+
+`web/out-json/index.html` を開いて確認できます。サンプルは架空です。
+実運用の入力形式と公開手順は [Lite の説明](web/lite/README.md) を参照してください。
+通常の `pnpm dev` / `pnpm build` は従来の Supabase 版です。
+
+## 配布元のテンプレートについて
+
 チームみらいが開発・公開している [みらい議会](https://github.com/team-mirai/mirai-gikai)（国会版）を、
 **地方議会向けに汎用化したベーステンプレート**です。市議会・県議会・町村議会のいずれにも
 fork できるよう、地域固有の情報を設定ファイルに集約しています。

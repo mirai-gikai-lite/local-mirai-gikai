@@ -1,0 +1,85 @@
+body {
+  margin: 0;
+  background: #f3f6f5;
+  color: #17343c;
+  font:
+    1rem / 1.8 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+main {
+  margin: auto;
+  width: min(52rem, 92%);
+}
+header {
+  padding: 3rem 0 1rem;
+  border-top: 6px solid #007367;
+}
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0.4em 0;
+}
+h1 {
+  font-size: clamp(1.5rem, 5vw, 2.4rem);
+}
+h2 {
+  font-size: 1.35rem;
+}
+h3 {
+  font-size: 1rem;
+  margin-top: 1.5rem;
+}
+nav {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+a,
+span,
+header small {
+  color: #00665d;
+  font-weight: 650;
+  text-underline-offset: 0.25rem;
+}
+strong {
+  background: #fff1c1;
+  padding: 0.3em;
+}
+article {
+  background: white;
+  border-radius: 1rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  margin: 1.5rem 0;
+}
+details {
+  border-top: 1px solid #d6e3df;
+  padding: 1rem 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+summary:hover,
+summary:focus-visible {
+  color: #00665d;
+}
+span {
+  font-size: 0.85rem;
+  display: inline-block;
+  margin-right: 1em;
+}
+section {
+  background: #f3f6f5;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+p {
+  white-space: pre-line;
+}
+footer {
+  font-size: 0.9rem;
+  padding: 1rem 0 3rem;
+}

@@ -36,6 +36,11 @@ jobs:
       - name: Run TypeScript type checking
         run: pnpm run typecheck
 
+      - name: Build standalone JSON site without database credentials
+        run: pnpm build:json
+        env:
+          GIKAI_JSON: web/lite/example.json
+
       - name: Run build
         run: pnpm run build
         env:

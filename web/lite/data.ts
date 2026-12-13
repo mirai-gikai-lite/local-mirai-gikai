@@ -1,0 +1,207 @@
+import { z } from "zod";
+import { Constants } from "../../packages/supabase/types/supabase.types";
+
+const enums = Constants.public.Enums;
+const text = z.string().trim().min(1);
+const httpUrl = z.url({ protocol: /^https?$/ });
+const url = httpUrl.nullish();
+const row = z.object({ id: text });
+const article = row.extend({
+  publish_status: z.enum(enums.bill_publish_status),
+});
+const topic = z.object({
+  title: text,
+  question_summary: z.string(),
+  answer_summary: z.string(),
+  answerer_role: z.string().nullish(),
+  answerer_name: z.string().nullish(),
+});
+
+// Only fields used by the public renderer are retained. Never copy raw input.
+export const dataset = z
+  .object({
+    site: z.object({
+      name: text,
+      operator: text,
+      sourceCodeUrl: httpUrl,
+      updated: z.iso.date(),
+      sample: z.boolean().default(false),
+    }),
+    council_sessions: z.array(
+      row.extend({
+        name: text,
+        start_date: z.iso.date(),
+        end_date: z.iso.date().nullish(),
+        council_url: url,
+      })
+    ),
+    bills: z
+      .array(
+        article.extend({
+          council_session_id: text,
+          bill_number: text,
+          name: text,
+          status: z.enum(enums.bill_status_enum),
+          pdf_url: url,
+          discussion_summary: z.string().nullish(),
+        })
+      )
+      .default([]),
+    bill_contents: z
+      .array(
+        row.extend({
+          bill_id: text,
+          difficulty_level: z.enum(enums.difficulty_level_enum),
+          title: text,
+          summary: z.string(),
+          content: z.string(),
+        })
+      )
+      .default([]),
+    general_questions: z
+      .array(
+        article.extend({
+          council_session_id: text,
+          questioner_name: text,
+          questioner_party: z.string().nullish(),
+          question_type: z.enum(["general", "representative"]),
+          session_day: z.int().positive(),
+          question_order: z.int().nonnegative(),
+          summary: z.string().nullish(),
+          topics: z.array(topic),
+          source_url: url,
+        })
+      )
+      .default([]),
+    factions: z.array(row.extend({ display_name: text })).default([]),
+    council_members: z
+      .array(
+        row.extend({
+          name: text,
+          faction_id: text.nullish(),
+          official_profile_url: url,
+          is_active: z.boolean(),
+        })
+      )
+      .default([]),
+    faction_stances: z
+      .array(
+        row.extend({
+          bill_id: text,
+          faction_id: text,
+          type: z.enum(enums.stance_type_enum),
+        })
+      )
+      .default([]),
+    bill_member_stances: z
+      .array(
+        row.extend({
+          bill_id: text,
+          member_id: text,
+          stance: z.enum(["for", "against", "absent", "other"]),
+        })
+      )
+      .default([]),
+    committee_meetings: z
+      .array(
+        article.extend({
+          committee_name: text,
+          title: text,
+          meeting_date: z.iso.date(),
+          summary: z.string().nullish(),
+          source_url: url,
+        })
+      )
+      .default([]),
+    committee_meeting_topics: z
+      .array(
+        row.extend({
+          meeting_id: text,
+          title: text,
+          summary: z.string().nullish(),
+          topic_order: z.int(),
+        })
+      )
+      .default([]),
+  })
+  .strict();
+
+function index<T extends { id: string }>(rows: T[], table: string) {
+  const byId = new Map<string, T>();
+  for (const item of rows) {
+    if (byId.has(item.id)) throw new Error(`${table}: 重複ID ${item.id}`);
+    byId.set(item.id, item);
+  }
+  return byId;
+}
+function checkBillKeys<T extends { bill_id: string }>(
+  rows: T[],
+  field: keyof T
+) {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const key = JSON.stringify([row.bill_id, row[field]]);
+    if (seen.has(key))
+      throw new Error(`bill_id と ${String(field)} の重複: ${key}`);
+    seen.add(key);
+  }
+}
+
+export function readCouncil(input: unknown) {
+  const data = dataset.parse(input);
+  const { site, ...tables } = data;
+  checkBillKeys(data.bill_contents, "difficulty_level");
+  checkBillKeys(data.faction_stances, "faction_id");
+  checkBillKeys(data.bill_member_stances, "member_id");
+  for (const [name, rows] of Object.entries(tables))
+    index<{ id: string }>(rows, name);
+  const sessions = index(data.council_sessions, "council_sessions");
+  const bills = index(data.bills, "bills");
+  const meetings = index(data.committee_meetings, "committee_meetings");
+  const factions = index(data.factions, "factions");
+  const members = index(data.council_members, "council_members");
+  function requireId(ref: Map<string, unknown>, id: string, key: string) {
+    if (!ref.has(id)) throw new Error(`${key}: 参照先なし ${id}`);
+  }
+  for (const item of [...data.bills, ...data.general_questions])
+    requireId(sessions, item.council_session_id, "council_session_id");
+  for (const item of [
+    ...data.bill_contents,
+    ...data.faction_stances,
+    ...data.bill_member_stances,
+  ])
+    requireId(bills, item.bill_id, "bill_id");
+  for (const item of data.committee_meeting_topics)
+    requireId(meetings, item.meeting_id, "meeting_id");
+  for (const item of [...data.council_members, ...data.faction_stances])
+    if (item.faction_id) requireId(factions, item.faction_id, "faction_id");
+  for (const item of data.bill_member_stances)
+    requireId(members, item.member_id, "member_id");
+  const published = (item: { publish_status: string }) =>
+    item.publish_status === "published";
+  return {
+    site,
+    members,
+    factions,
+    sessions: data.council_sessions.sort((a, b) =>
+      b.start_date.localeCompare(a.start_date)
+    ),
+    bills: data.bills.filter(published),
+    questions: data.general_questions
+      .filter(published)
+      .sort(
+        (a, b) =>
+          a.session_day - b.session_day || a.question_order - b.question_order
+      ),
+    meetings: data.committee_meetings
+      .filter(published)
+      .sort((a, b) => b.meeting_date.localeCompare(a.meeting_date)),
+    topics: data.committee_meeting_topics.sort(
+      (a, b) => a.topic_order - b.topic_order
+    ),
+    contents: data.bill_contents,
+    factionVotes: data.faction_stances,
+    memberVotes: data.bill_member_stances,
+  };
+}
+export type Council = ReturnType<typeof readCouncil>;
