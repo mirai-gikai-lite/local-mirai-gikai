@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getCurrentStep } from "../src/features/bills/shared/utils/bill-progress";
 import { adapt } from "./adapter";
 import { readCouncil } from "./data";
 import example from "./example.json";
@@ -9,6 +10,36 @@ function view(data: ReturnType<typeof readCouncil>) {
 }
 
 describe("JSON静的公開", () => {
+  it.each([
+    ["certified", "認定"],
+    ["consented", "同意"],
+    ["ratified", "承認"],
+    ["advisory_response", "答申"],
+    ["approved", "可決"],
+    ["adopted", "採択"],
+    ["partially_adopted", "趣旨採択"],
+  ] as const)("%s を %s として独立集計する", (status, label) => {
+    const model = view(
+      readCouncil({
+        ...example,
+        bills: [{ ...example.bills[0], status }],
+      })
+    );
+    expect(model.bills[0].status).toBe(status);
+    expect(getCurrentStep(model.bills[0].status)).toBe(4);
+    expect(model.summary.chips).toEqual([{ label, count: 1 }]);
+    expect(model.summary.deliberatingCount).toBe(0);
+  });
+
+  it("未知の議決結果は受け付けない", () => {
+    expect(() =>
+      readCouncil({
+        ...example,
+        bills: [{ ...example.bills[0], status: "unknown_result" }],
+      })
+    ).toThrow();
+  });
+
   it("会期がない場合は閉会中と断定しない", async () => {
     const loaders = createLoaders(
       view(readCouncil({ site: example.site, council_sessions: [] }))

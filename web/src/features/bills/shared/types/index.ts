@@ -1,7 +1,8 @@
 import type { Database } from "@mirai-gikai/supabase";
 
 // Database types
-export type Bill = Database["public"]["Tables"]["bills"]["Row"];
+type BillRow = Database["public"]["Tables"]["bills"]["Row"];
+export type Bill = Omit<BillRow, "status"> & { status: BillStatusEnum };
 export type BillInsert = Database["public"]["Tables"]["bills"]["Insert"];
 export type BillUpdate = Database["public"]["Tables"]["bills"]["Update"];
 
@@ -12,7 +13,15 @@ export type BillContentUpdate =
   Database["public"]["Tables"]["bill_contents"]["Update"];
 
 // Enums
-export type BillStatusEnum = Database["public"]["Enums"]["bill_status_enum"];
+// JSON版で追加できる議決結果。DBへの書き込み型は変更しない。
+export const JSON_RESULTS = [
+  "certified",
+  "consented",
+  "ratified",
+  "advisory_response",
+] as const;
+export type JsonResult = (typeof JSON_RESULTS)[number];
+export type BillStatusEnum = BillRow["status"] | JsonResult;
 export type StanceTypeEnum = Database["public"]["Enums"]["stance_type_enum"];
 
 // mirai_stances テーブルは現在のDB上には存在しないが、
@@ -119,6 +128,10 @@ export type BillsByTag = {
 
 // ステータスのソート順（DBのstatus_order generated columnと一致させる）
 export const BILL_STATUS_ORDER: Record<BillStatusEnum, number> = {
+  certified: 0,
+  consented: 0,
+  ratified: 0,
+  advisory_response: 0,
   approved: 0,
   adopted: 0,
   reported: 0,
@@ -141,6 +154,14 @@ export function getBillStatusLabel(status: BillStatusEnum): string {
       return "委員会審査中";
     case "plenary_session":
       return "本会議採決中";
+    case "certified":
+      return "認定";
+    case "consented":
+      return "同意";
+    case "ratified":
+      return "承認";
+    case "advisory_response":
+      return "答申";
     case "approved":
       return "可決";
     case "rejected":

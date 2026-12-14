@@ -13,13 +13,18 @@ import type {
   BillWithContent,
   ComingSoonBill,
 } from "@/features/bills/shared/types";
+import {
+  getBillStatusLabel,
+  JSON_RESULTS,
+  type JsonResult,
+} from "@/features/bills/shared/types";
 import { routes } from "@/lib/routes";
 import {
   groupBillsByPrimaryTag,
   partitionFeaturedBills,
 } from "../../shared/utils/group-bills-by-tag";
 
-type StatusFilterType = "all" | "approved" | "rejected" | "other";
+type StatusFilterType = JsonResult | "all" | "approved" | "rejected" | "other";
 type ListViewMode = "flat" | "category";
 
 type Props = {
@@ -27,40 +32,20 @@ type Props = {
   comingSoonBills?: ComingSoonBill[];
 };
 
-function filterBillsByStatus(
-  bills: BillWithContent[],
+function filterBillsByStatus<T extends BillWithContent | ComingSoonBill>(
+  bills: T[],
   filter: StatusFilterType
-): BillWithContent[] {
-  switch (filter) {
-    case "approved":
-      return bills.filter((b) => b.status === "approved");
-    case "rejected":
-      return bills.filter((b) => b.status === "rejected");
-    case "other":
-      return bills.filter(
-        (b) => b.status !== "approved" && b.status !== "rejected"
-      );
-    default:
-      return bills;
+): T[] {
+  if (filter === "all") return bills;
+  if (filter === "other") {
+    return bills.filter(
+      ({ status }) =>
+        status !== "approved" &&
+        status !== "rejected" &&
+        !JSON_RESULTS.some((key) => key === status)
+    );
   }
-}
-
-function filterComingSoonByStatus(
-  bills: ComingSoonBill[],
-  filter: StatusFilterType
-): ComingSoonBill[] {
-  switch (filter) {
-    case "approved":
-      return bills.filter((b) => b.status === "approved");
-    case "rejected":
-      return bills.filter((b) => b.status === "rejected");
-    case "other":
-      return bills.filter(
-        (b) => b.status !== "approved" && b.status !== "rejected"
-      );
-    default:
-      return bills;
-  }
+  return bills.filter((b) => b.status === filter);
 }
 
 function filterByTag<T extends { tags: BillTag[] }>(
@@ -137,10 +122,7 @@ export function BillListWithStatusFilter({
   );
 
   const filteredComingSoon = useMemo(() => {
-    const byStatus = filterComingSoonByStatus(
-      comingSoonBills,
-      activeStatusFilter
-    );
+    const byStatus = filterBillsByStatus(comingSoonBills, activeStatusFilter);
     return filterByTag(byStatus, activeTagId);
   }, [comingSoonBills, activeStatusFilter, activeTagId]);
 
@@ -151,6 +133,11 @@ export function BillListWithStatusFilter({
     { key: "all", label: "ALL" },
     { key: "approved", label: "可決" },
     { key: "rejected", label: "否決" },
+    ...JSON_RESULTS.filter(
+      (key) =>
+        bills.some((b) => b.status === key) ||
+        comingSoonBills.some((b) => b.status === key)
+    ).map((key) => ({ key, label: getBillStatusLabel(key) })),
     { key: "other", label: "その他" },
   ];
 

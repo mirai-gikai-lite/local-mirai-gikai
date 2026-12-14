@@ -1,4 +1,4 @@
-import type { BillStatusEnum } from "../types";
+import { type BillStatusEnum, getBillStatusLabel } from "../types";
 
 /** カード用の簡略化されたステータスラベルを取得 */
 export function getCardStatusLabel(status: BillStatusEnum): string {
@@ -7,14 +7,10 @@ export function getCardStatusLabel(status: BillStatusEnum): string {
     case "in_committee":
     case "plenary_session":
       return "議会審議中";
-    case "approved":
-      return "可決";
-    case "rejected":
-      return "否決";
-    case "reported":
-      return "専決処分報告";
-    default:
+    case "preparing":
       return "議案上程前";
+    default:
+      return getBillStatusLabel(status);
   }
 }
 
@@ -27,13 +23,11 @@ export function getStatusVariant(
     case "in_committee":
     case "plenary_session":
       return "light";
-    case "approved":
-      return "default";
     case "rejected":
       return "dark";
-    case "reported":
-      return "default";
-    default:
+    case "preparing":
       return "muted";
+    default:
+      return "default";
   }
 }

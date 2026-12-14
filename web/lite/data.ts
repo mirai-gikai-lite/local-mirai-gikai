@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Constants } from "../../packages/supabase/types/supabase.types";
+import { JSON_RESULTS } from "../src/features/bills/shared/types";
 
 const enums = Constants.public.Enums;
 const text = z.string().trim().min(1);
@@ -50,7 +51,7 @@ export const dataset = z
           thumbnail_url: url,
           published_at: z.iso.datetime({ offset: true }).nullish(),
           name: text,
-          status: z.enum(enums.bill_status_enum),
+          status: z.enum([...enums.bill_status_enum, ...JSON_RESULTS] as const),
           pdf_url: url,
           discussion_summary: z.string().nullish(),
         })

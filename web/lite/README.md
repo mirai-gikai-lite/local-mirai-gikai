@@ -18,6 +18,7 @@ GIKAI_URL は公開URLです。例として `https://mirai-gikai-saitama.github.
 - site は name、operator、sourceCodeUrl（稼働版のソース）、updated（YYYY-MM-DD）が必須。cityName に自治体名、councilUrl に公式案内、contactUrl に問い合わせ先を設定します。架空データには sample、初期準備中には preparing を true に設定します。
 - council_sessions は必須の配列。掲載する会期だけを渡します。各配列内の id は重複しない英数字始まりの文字列（英数字・ハイフン・アンダースコア、128文字以内）です。DBとの照合には元のUUIDを維持します。
 - bills と general_questions は council_session_id で会期を指定します。質問の topics は質問・答弁の配列です。
+- bills の status は地方版の既存値に加えて、JSON版では `certified`（認定）、`consented`（同意）、`ratified`（承認）、`advisory_response`（答申）を使用できます。`approved` は可決専用です。議案名から推定せず、公式の議決結果に合わせてください。これら4値はSupabaseへの直接登録には使えません。
 - bill_contents、faction_stances、bill_member_stances は bill_id で議案に紐づけます。会派の type と議員の stance は異なる列です。faction_id は factions、member_id は council_members を参照します。
 - committee_meetings は日付順で独立して表示します。committee_meeting_topics の meeting_id は委員会の開催IDです。
 - 議案・質問・委員会は publish_status が published の行だけを表示します。draft と coming_soon、およびその解説や賛否は表示しません。名簿は is_active が true の議員のみ。過去の採決には当時の議員名も表示します。

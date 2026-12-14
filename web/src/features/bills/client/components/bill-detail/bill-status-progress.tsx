@@ -1,4 +1,4 @@
-import type { BillStatusEnum } from "../../../shared/types";
+import { type BillStatusEnum, getBillStatusLabel } from "../../../shared/types";
 import {
   calculateProgressWidth,
   getCurrentStep,
@@ -29,19 +29,6 @@ const BASE_STEPS = [
   { label: "本会議\n採決" },
   { label: "可決\n/否決" },
 ] as const;
-
-// ステータスラベル
-const STATUS_LABELS: Record<BillStatusEnum, string> = {
-  preparing: "議案上程前",
-  submitted: "上程済み",
-  in_committee: "委員会審査中",
-  plenary_session: "本会議採決中",
-  approved: "可決",
-  rejected: "否決",
-  adopted: "採択",
-  partially_adopted: "趣旨採択",
-  reported: "専決処分報告",
-};
 
 // ステータスバッジコンポーネント
 function StatusBadge({ message }: StatusBadgeProps) {
@@ -109,7 +96,7 @@ export function BillStatusProgress({
 }: BillStatusProgressProps) {
   const isPreparing = status === "preparing";
   const currentStep = getCurrentStep(status);
-  const statusMessage = STATUS_LABELS[status] ?? "";
+  const statusMessage = isPreparing ? "議案上程前" : getBillStatusLabel(status);
 
   const getStepState = (stepNumber: number): "active" | "inactive" => {
     if (isPreparing) return "inactive";
@@ -117,6 +104,7 @@ export function BillStatusProgress({
   };
 
   const orderedSteps = getOrderedSteps(BASE_STEPS);
+  if (currentStep === 4) orderedSteps[3].label = statusMessage;
   const progressWidth = calculateProgressWidth(currentStep);
 
   return (
