@@ -25,6 +25,9 @@ export const dataset = z
     site: z.object({
       name: text,
       operator: text,
+      operatorDisclosure: text.optional(),
+      dataSourceUrl: url,
+      usesAI: z.boolean().default(true),
       cityName: text.optional(),
       councilUrl: url,
       contactUrl: url,
@@ -221,3 +224,7 @@ export function readCouncil(input: unknown) {
   };
 }
 export type Council = ReturnType<typeof readCouncil>;
+
+export function municipality(site: Council["site"]) {
+  return site.cityName ?? site.name.match(/＠([^＠]+)$/)?.[1].trim() ?? "";
+}

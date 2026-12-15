@@ -25,8 +25,9 @@ const faqs: FaqItem[] = [
     question: `${siteConfig.siteName}とは何ですか？`,
     answer: (
       <>
-        {siteConfig.siteDescription}
-        。議案の情報収集や解説にAIを活用し、{siteConfig.residentTerm}
+        {siteConfig.siteDescription}。
+        {siteConfig.features.aiSummaries && "議案の解説にAIを活用し、"}
+        {siteConfig.residentTerm}
         の皆さまが議会の動向を把握しやすくすることを目的としています。
       </>
     ),
@@ -68,9 +69,11 @@ const faqs: FaqItem[] = [
     ),
   },
   {
-    question: "AIによる解説・回答は正確ですか？",
+    question: siteConfig.features.aiSummaries
+      ? "AIによる解説・回答は正確ですか？"
+      : "議案の解説は正確ですか？",
     answer:
-      "AIが生成する解説・回答は参考情報であり、正確性・完全性・最新性を保証するものではありません。重要な判断の際は必ず公式情報をご確認ください。",
+      "解説は参考情報です。正確性・完全性・最新性を保証するものではありません。重要な判断の際は必ず公式情報をご確認ください。",
   },
   {
     question: "個人情報はどのように扱われますか？",
@@ -80,7 +83,9 @@ const faqs: FaqItem[] = [
         <Link href={routes.privacy()} className="underline underline-offset-2">
           プライバシーポリシー
         </Link>
-        をご確認ください。AIチャット・インタビュー機能への入力内容には個人情報を含めないようお願いします。
+        をご確認ください。
+        {(siteConfig.features.aiChat || siteConfig.features.aiInterview) &&
+          "AIチャット・インタビュー機能への入力内容には個人情報を含めないようお願いします。"}
       </>
     ),
   },

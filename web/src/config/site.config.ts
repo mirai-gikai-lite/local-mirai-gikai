@@ -133,6 +133,7 @@ export const siteConfig = {
    * 機能の有効/無効設定（調査結果に合わせてパーツ単位でオン/オフを切り替えられます）
    */
   features: {
+    aiSummaries: true as boolean,
     /** 議案一覧・議案詳細 */
     bills: true as boolean,
     /** 注目の議案のトップ掲載（bills: true のときにトップへピックアップ表示） */

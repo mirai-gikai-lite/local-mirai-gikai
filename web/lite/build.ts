@@ -9,12 +9,13 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { municipality } from "./data";
 import { createLoaders } from "./loaders";
 import { validateInput } from "./report";
 
 const { data, model } = validateInput();
 const { site } = data;
-const city = site.cityName ?? site.name.split("＠").at(-1) ?? site.name;
+const city = municipality(site);
 const url = new URL(process.env.GIKAI_URL ?? "http://localhost:3000/");
 const prefix = url.pathname.replace(/\/$/, "");
 if (!/^https?:$/.test(url.protocol) || !/^([/][A-Za-z0-9_-]+)*$/.test(prefix))
@@ -67,18 +68,30 @@ function generate(level: "normal" | "hard") {
     read("src/app/globals.css").replace(
       "../../node_modules",
       "../../../node_modules"
-    ) + '\n@source "../";\n'
+    ) +
+      '\n@source "../";\n' +
+      read("lite/footer.css")
   );
   write(
     "src/app/layout.tsx",
-    read("src/app/layout.tsx")
-      .replace('url: "/ogp.jpg"', `url: "${base}/ogp.jpg"`)
-      .replace('manifest: "/manifest.json",', "")
-      .replaceAll("index: true,", `index: ${!site.sample && !site.preparing},`)
+    'import { LiteFooter } from "../../../lite/footer";\n' +
+      read("src/app/layout.tsx")
+        .replace(
+          "</body>",
+          () =>
+            `<LiteFooter site={${JSON.stringify(site)}} base={${JSON.stringify(base)}} /></body>`
+        )
+        .replace('url: "/ogp.jpg"', `url: "${base}/ogp.jpg"`)
+        .replace('manifest: "/manifest.json",', "")
+        .replaceAll(
+          "index: true,",
+          `index: ${!site.sample && !site.preparing},`
+        )
   );
   write(
     "src/app/(main)/layout.tsx",
     read("src/app/(main)/layout.tsx")
+      .replace("<Footer />", "")
       .replace("<SpeedInsights />", "")
       .replace(
         '<GoogleAnalytics gaId={env.analytics.gaTrackingId ?? ""} />',
@@ -86,6 +99,11 @@ function generate(level: "normal" | "hard") {
       )
   );
   write("src/app/faq/page.tsx", read("src/app/faq/page.tsx"));
+  // The Lite footer already covers sources, accuracy and FAQ on every route.
+  write(
+    "src/features/bills/client/components/bill-detail/bill-disclaimer.tsx",
+    "export function BillDisclaimer(){return null}"
+  );
   const { sessions, bills, questions, meetings, members, archives } = model;
   // Don't publish the DB template's jurisdiction or chat data policy as a municipality's own.
   for (const [route, title] of [
@@ -154,6 +172,7 @@ export default function Notice(){return <LegalPageLayout title="${title}" classN
   const config = {
     siteName: site.name,
     cityName: city,
+    residentTerm: /[市町村区県]$/.test(city) ? city.slice(-1) + "民" : "住民",
     councilName: city + "議会",
     siteDescription: city + "議会の議案と質問・答弁を紹介する非公式サイトです",
     keywords: [city, site.name],
@@ -175,6 +194,7 @@ export default function Notice(){return <LegalPageLayout title="${title}" classN
     },
     externalLinks: { report: site.contactUrl ?? "" },
     features: {
+      aiSummaries: site.usesAI,
       aiChat: false,
       aiInterview: false,
       pressConferences: false,
@@ -294,8 +314,21 @@ export const loaders=createLoaders(payload as unknown as PublicData,"${level}");
     }
   );
   const dest = level === "hard" ? "out-json/hard" : "out-json";
+  const out = join(root, "out");
+  for (const file of readdirSync(out, { recursive: true, encoding: "utf8" })) {
+    if (!file.endsWith(".html")) continue;
+    const html = read(join(out, file));
+    if (
+      html.split("<footer").length !== 2 ||
+      !html.includes(
+        "これは政党チームみらいが運営しているものではありません"
+      ) ||
+      !html.includes("ソースコード（Lite）")
+    )
+      throw new Error(`${file} の共通フッターを確認してください`);
+  }
   rmSync(dest, { recursive: true, force: true });
-  cpSync(join(root, "out"), dest, { recursive: true });
+  cpSync(out, dest, { recursive: true });
 }
 generate("normal");
 writeFileSync("out-json/.nojekyll", "");
