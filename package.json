@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "check:json": "pnpm --filter web run check:json",
     "build:json": "pnpm --filter web run build:json",
     "db:types:gen": "npx supabase gen types typescript --local > packages/supabase/types/supabase.types.ts",
     "db:migrate": "npx supabase migration up --include-all && pnpm run db:types:gen",

@@ -6,6 +6,41 @@ GIKAI_JSON にリポジトリのルートからの相対パスか絶対パスを
 成功した場合だけ、専用の空の作業環境で生成した `web/out-json/` を Pages の公開対象にしてください。
 GIKAI_URL は公開URLです。例として `https://mirai-gikai-saitama.github.io/soka/` を指定すると、Next.js の basePath は /soka になります。省略時は http://localhost:3000/ です。file:// から直接開かずHTTPで確認してください。更新時は再ビルドが必要です。会期の進捗はビルド日の日本時間で計算します。
 
+## 会期別に管理する場合
+
+[分割サンプル](example-split) のように、GIKAI_JSON にディレクトリを指定します。単一ファイルの設定も引き続き使えます。
+
+```text
+data/
+  site.json          # site の中身（オブジェクト）
+  members.json       # council_members の配列
+  factions.json      # factions の配列
+  sessions/
+    2026-12.json
+    2026-11-rinji1.json
+```
+
+共通の3ファイルは必須です。名簿や会派がない場合は空配列 `[]` を置きます。sessions 直下には半角英数字・ハイフン・アンダースコアで命名した .json だけを置きます。準備中以外は1会期以上が必要です。
+
+1ファイルに `session`（council_sessions の1要素）と、その会期の配列を入れます。配列は bills、bill_contents、general_questions、committee_meetings、committee_meeting_topics、faction_stances、bill_member_stances です。空の配列は省略できます。議案と質問の council_session_id は session.id と一致させ、解説・賛否・委員会の議題は同じファイル内の親を参照します。閉会中の委員会も運営者が関連する会期ファイルに収めます。ファイル名から所属や公開URLを推定しません。移行時にはIDとslugを維持してください。
+
+自治体側の Pages ワークフローでは `GIKAI_JSON: ${{ github.workspace }}/data` を指定し、push の paths に `'data/**/*.json'` を含めてください。固定しているLiteのrefも分割対応版に更新します。切り替え前に旧形式と新形式の件数を照合してください。
+
+## 品質チェック
+
+`pnpm build:json` は生成前に自動検証します。検証のみなら `pnpm check:json` を実行します。例としてPowerShellでは次のように試せます。
+
+```powershell
+$env:GIKAI_JSON = "web/lite/example-split"
+pnpm check:json
+```
+
+- エラーで処理を停止します。例として構文・必須項目・日付形式・閉会日の逆転・不正な議決結果・重複ID・参照切れ・分割時の会期をまたぐ参照があります。
+- 公開対象の警告は生成を止めません。同一会期内の番号重複、番号に数字がない場合、原典URLの未登録、解説の欠落、15文字未満の要約・定型文・同文、質問や答弁の空欄をID付きで表示します。取下げや同種議案など理由がある場合は内容を確認してください。
+- GitHub Actions のジョブ概要に公開件数と先頭100行を掲載します。全件は実行ログに残ります。原典との一致や収録漏れの判断は運営者が行います。
+
+通常の検証は外部通信なしで動作します。リンクの応答確認を追加する場合だけ、運営者が信頼する接続先を環境変数 `GIKAI_LINK_ORIGINS` に空白区切りで指定します（例 `https://example.org https://council.example.org`）。この設定は入力JSONから取得せず、信頼できる実行環境で `pnpm check:json` に渡してください。公開議案・質問・委員会の原典URLを重複排除し、指定したオリジンだけHEADで確認します。転送は追わず、応答が2xx以外の場合や通信失敗は要確認とします。1件5秒、全体5分で打ち切ります。HEAD非対応サイトなどもあるためリンク切れの確定判定には使えません。
+
 ## 仕組み
 
 `build.ts` は一時ディレクトリ `.lite-site/` に通常版のページや共通コンポーネントとスタイルを展開します。`adapter.ts` が入力を表示用の型に変換し、`loaders.ts` が DB 用の取得関数に代わって配列からデータを返します。Next.js で一覧と詳細を静的出力します。normal と hard の両方がある場合、詳細版を hard/ 以下にも生成します。会期・議員は slug があれば使い、なければ id を使います。委員会の committee_slug を省略すると委員会名から固定値を生成します。

@@ -168,6 +168,10 @@ export function readCouncil(input: unknown) {
   for (const [name, rows] of Object.entries(tables))
     index<{ id: string }>(rows, name);
   const sessions = index(data.council_sessions, "council_sessions");
+  for (const session of sessions.values()) {
+    if (session.end_date && session.end_date < session.start_date)
+      throw new Error(`${session.id}: 閉会日が開会日より前です`);
+  }
   const bills = index(data.bills, "bills");
   const meetings = index(data.committee_meetings, "committee_meetings");
   const factions = index(data.factions, "factions");

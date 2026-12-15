@@ -36,6 +36,11 @@ jobs:
       - name: Run TypeScript type checking
         run: pnpm run typecheck
 
+      - name: Validate split council data
+        run: pnpm check:json
+        env:
+          GIKAI_JSON: web/lite/example-split
+
       - name: Build standalone JSON site without database credentials
         run: pnpm build:json
         env:

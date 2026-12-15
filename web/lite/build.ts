@@ -8,18 +8,11 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { adapt } from "./adapter";
-import { readCouncil } from "./data";
+import { dirname, join } from "node:path";
 import { createLoaders } from "./loaders";
+import { validateInput } from "./report";
 
-const input = process.env.GIKAI_JSON;
-if (!input) throw new Error("GIKAI_JSON に入力ファイルを指定してください");
-const data = readCouncil(
-  JSON.parse(readFileSync(resolve("..", input), "utf8"))
-);
-const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
-const model = adapt(data, today);
+const { data, model } = validateInput();
 const { site } = data;
 const city = site.cityName ?? site.name.split("＠").at(-1) ?? site.name;
 const url = new URL(process.env.GIKAI_URL ?? "http://localhost:3000/");

@@ -1,0 +1,67 @@
+{
+  "session": {
+    "id": "s1",
+    "name": "12月定例会",
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-18",
+    "council_url": "https://example.org/"
+  },
+  "bills": [
+    {
+      "id": "b1",
+      "council_session_id": "s1",
+      "bill_number": "第1号",
+      "name": "市立図書館条例の一部改正",
+      "status": "in_committee",
+      "publish_status": "published",
+      "pdf_url": "https://example.org/bill.pdf"
+    }
+  ],
+  "bill_contents": [
+    {
+      "id": "c1",
+      "bill_id": "b1",
+      "title": "図書館の開館時間を延長する案",
+      "difficulty_level": "normal",
+      "summary": "平日の閉館を午後6時から8時に変更する案です。",
+      "content": "実施日はまだ決まっていません。"
+    },
+    {
+      "id": "c2",
+      "bill_id": "b1",
+      "difficulty_level": "hard",
+      "title": "図書館条例の改正案",
+      "summary": "開館時間の変更案です。",
+      "content": "平日の閉館時刻を18時から20時に変更します。"
+    }
+  ],
+  "general_questions": [
+    {
+      "id": "q1",
+      "council_session_id": "s1",
+      "questioner_name": "見本 花子",
+      "question_type": "general",
+      "session_day": 2,
+      "question_order": 1,
+      "publish_status": "published",
+      "summary": "図書館の利用について",
+      "topics": [
+        {
+          "title": "夜間の返却",
+          "question_summary": "閉館後に返却できますか。",
+          "answer_summary": "返却ポストを設置する予定です。"
+        }
+      ]
+    }
+  ],
+  "committee_meetings": [
+    {
+      "id": "a1",
+      "committee_name": "文教委員会",
+      "meeting_date": "2026-12-08",
+      "title": "開館時間の審査",
+      "publish_status": "published",
+      "summary": "夜間の人員配置について審査しました。"
+    }
+  ]
+}
