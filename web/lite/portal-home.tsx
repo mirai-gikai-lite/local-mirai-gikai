@@ -400,7 +400,7 @@ function Sidebar({
                         : md(e.end))
                     : ""}
                 </time>
-                {e.label}
+                <span className="label">{e.label}</span>
                 {active && <b>本日</b>}
               </li>
             );
@@ -417,12 +417,14 @@ function Sidebar({
           <h2>最近の委員会</h2>
           {s.committees.slice(0, 3).map((c) => (
             <a key={c.href} className="row" href={c.href}>
-              {md(c.date)}　{c.name}
+              <span className="label">
+                {md(c.date)}　{c.name}
+              </span>
               <ArrowRight />
             </a>
           ))}
           <a className="row" href={base + "/committees/"}>
-            委員会一覧へ
+            <span className="label">委員会一覧へ</span>
             <ArrowRight />
           </a>
         </section>
@@ -436,12 +438,12 @@ function Sidebar({
               className="row"
               href={base + "/questions/" + questions.first.id + "/"}
             >
-              {questions.first.title}
+              <span className="label">{questions.first.title}</span>
               <ArrowRight />
             </a>
           )}
           <a className="row" href={periodPath(base, questions) + "questions/"}>
-            質問一覧へ
+            <span className="label">質問一覧へ</span>
             <ArrowRight />
           </a>
         </section>
