@@ -1,4 +1,5 @@
 import { MessageCircle, User } from "lucide-react";
+import { TopicOutcomeNotice } from "../../shared/topic-outcome";
 import type { GeneralQuestionTopic } from "../../shared/types";
 
 function ChatBubbleQuestion({ text }: { text: string }) {
@@ -53,12 +54,18 @@ export function QuestionChatView({ topics }: QuestionChatViewProps) {
           <p className="text-center text-xs font-medium text-mirai-text-secondary bg-mirai-surface-muted rounded-full px-3 py-1 mx-auto">
             {topic.title}
           </p>
-          <ChatBubbleQuestion text={topic.question_summary} />
-          <ChatBubbleAnswer
-            text={topic.answer_summary}
-            role={topic.answerer_role}
-            name={topic.answerer_name}
-          />
+          {topic.outcome ? (
+            <TopicOutcomeNotice topic={topic} />
+          ) : (
+            <>
+              <ChatBubbleQuestion text={topic.question_summary} />
+              <ChatBubbleAnswer
+                text={topic.answer_summary}
+                role={topic.answerer_role}
+                name={topic.answerer_name}
+              />
+            </>
+          )}
         </div>
       ))}
     </div>

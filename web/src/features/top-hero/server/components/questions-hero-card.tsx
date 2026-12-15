@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import type { GeneralQuestion } from "@/features/general-questions/shared/types";
+import { questionHeadline } from "@/features/general-questions/shared/utils/question-preview";
 import { questionTypeLabel } from "@/features/general-questions/shared/utils/question-type-label";
 import { routes } from "@/lib/routes";
 
@@ -34,8 +35,7 @@ export function QuestionsHeroCard({ questions, sessionName }: Props) {
 
       <ol className="flex flex-col">
         {items.map((question, index) => {
-          const headline =
-            question.topics[0]?.title ?? question.summary ?? "一般質問のまとめ";
+          const headline = questionHeadline(question) ?? "一般質問のまとめ";
           return (
             <li
               key={question.id}

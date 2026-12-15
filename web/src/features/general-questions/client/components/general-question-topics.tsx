@@ -3,7 +3,9 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { TopicOutcomeNotice } from "../../shared/topic-outcome";
 import type { GeneralQuestionTopic } from "../../shared/types";
+import { outcomeLabels } from "../../shared/types";
 
 interface GeneralQuestionTopicsProps {
   topics: GeneralQuestionTopic[];
@@ -40,7 +42,10 @@ export function GeneralQuestionTopics({ topics }: GeneralQuestionTopicsProps) {
               onClick={() => toggle(index)}
               className="w-full h-auto justify-between rounded-none flex items-center gap-3 px-4 py-3 text-left whitespace-normal bg-card hover:bg-muted transition-colors"
             >
-              <span className="font-medium text-mirai-text">{topic.title}</span>
+              <span className="font-medium text-mirai-text">
+                {topic.title}
+                {topic.outcome && `（${outcomeLabels[topic.outcome]}）`}
+              </span>
               {isOpen ? (
                 <ChevronDown className="w-4 h-4 text-mirai-text-muted shrink-0" />
               ) : (
@@ -49,23 +54,29 @@ export function GeneralQuestionTopics({ topics }: GeneralQuestionTopicsProps) {
             </Button>
             {isOpen && (
               <div className="px-4 py-4 border-t border-border bg-card space-y-4">
-                <div>
-                  <p className="text-xs font-semibold text-mirai-text-secondary mb-1">
-                    質問
-                  </p>
-                  <p className="text-sm text-mirai-text">
-                    {topic.question_summary}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-mirai-text-secondary mb-1">
-                    答弁｜{topic.answerer_role}
-                    {topic.answerer_name ? `　${topic.answerer_name}` : ""}
-                  </p>
-                  <p className="text-sm text-mirai-text">
-                    {topic.answer_summary}
-                  </p>
-                </div>
+                {topic.outcome ? (
+                  <TopicOutcomeNotice topic={topic} />
+                ) : (
+                  <>
+                    <div>
+                      <p className="text-xs font-semibold text-mirai-text-secondary mb-1">
+                        質問
+                      </p>
+                      <p className="text-sm text-mirai-text">
+                        {topic.question_summary}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-mirai-text-secondary mb-1">
+                        答弁｜{topic.answerer_role}
+                        {topic.answerer_name ? `　${topic.answerer_name}` : ""}
+                      </p>
+                      <p className="text-sm text-mirai-text">
+                        {topic.answer_summary}
+                      </p>
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>

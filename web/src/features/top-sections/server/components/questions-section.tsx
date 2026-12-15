@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import type { GeneralQuestion } from "@/features/general-questions/shared/types";
+import { questionHeadline } from "@/features/general-questions/shared/utils/question-preview";
 import { questionTypeLabel } from "@/features/general-questions/shared/utils/question-type-label";
 import { routes } from "@/lib/routes";
 
@@ -33,7 +34,7 @@ export function QuestionsSection({
 
       <ul className="mt-3 flex flex-col">
         {questions.map((question) => {
-          const headline = question.topics[0]?.title ?? question.summary ?? "";
+          const headline = questionHeadline(question) ?? "";
           return (
             <li
               key={question.id}

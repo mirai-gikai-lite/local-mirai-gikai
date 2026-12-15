@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Constants } from "../../packages/supabase/types/supabase.types";
 import { JSON_RESULTS } from "../src/features/bills/shared/types";
+import { TOPIC_OUTCOMES } from "../src/features/general-questions/shared/types";
 
 const enums = Constants.public.Enums;
 const text = z.string().trim().min(1);
@@ -11,13 +12,24 @@ const row = z.object({ id: segment });
 const article = row.extend({
   publish_status: z.enum(enums.bill_publish_status),
 });
-const topic = z.object({
-  title: text,
-  question_summary: z.string(),
-  answer_summary: z.string(),
-  answerer_role: z.string().nullish(),
-  answerer_name: z.string().nullish(),
-});
+const topic = z
+  .object({
+    outcome: z.enum(TOPIC_OUTCOMES).optional(),
+    record_url: httpUrl.optional(),
+    title: text,
+    question_summary: z.string(),
+    answer_summary: z.string(),
+    answerer_role: z.string().nullish(),
+    answerer_name: z.string().nullish(),
+  })
+  .refine(
+    (t) =>
+      !t.outcome ||
+      (!t.answer_summary.trim() &&
+        !t.answerer_name?.trim() &&
+        !t.answerer_role?.trim()),
+    "未実施の質問に答弁や答弁者を設定できません"
+  );
 
 // Only fields used by the public renderer are retained. Never copy raw input.
 export const dataset = z
@@ -113,6 +125,14 @@ export const dataset = z
         row.extend({
           bill_id: text,
           difficulty_level: z.enum(enums.difficulty_level_enum),
+          duplicate_review: z
+            .strictObject({
+              other_bill_id: segment,
+              summary: text,
+              reason: text,
+              source_url: httpUrl,
+            })
+            .optional(),
           title: text,
           summary: z.string(),
           content: z.string(),

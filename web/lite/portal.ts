@@ -1,4 +1,5 @@
 import { getCardStatusLabel } from "../src/features/bills/shared/utils/bill-status";
+import { firstAskedTopic } from "../src/features/general-questions/shared/utils/question-preview";
 import type { PublicData } from "./adapter";
 import { type Council, municipality } from "./data";
 
@@ -16,7 +17,8 @@ export function buildPortal(
     const questions = model.questions.filter(
       (q) => q.council_session_id === s.id
     );
-    const first = questions.find((q) => q.topics.length);
+    const first = questions.find(firstAskedTopic);
+    const preview = first && firstAskedTopic(first);
     // With no closing date, only include meetings through the last confirmed event.
     const through =
       s.end_date ??
@@ -43,7 +45,7 @@ export function buildPortal(
       committees,
       bills: model.bills.filter((b) => b.council_session_id === s.id).length,
       questions: questions.length,
-      first: first ? { id: first.id, title: first.topics[0].title } : null,
+      first: first && preview ? { id: first.id, title: preview.title } : null,
     };
   });
   const config = {

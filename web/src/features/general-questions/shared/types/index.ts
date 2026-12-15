@@ -1,4 +1,18 @@
+export const TOPIC_OUTCOMES = [
+  "withdrawn",
+  "time_expired",
+  "covered_elsewhere",
+] as const;
+export type TopicOutcome = (typeof TOPIC_OUTCOMES)[number];
+export const outcomeLabels: Record<TopicOutcome, string> = {
+  withdrawn: "取り下げ",
+  time_expired: "時間切れ",
+  covered_elsewhere: "別の項目で質問",
+};
+
 export type GeneralQuestionTopic = {
+  outcome?: TopicOutcome;
+  record_url?: string;
   title: string;
   question_summary: string;
   answer_summary: string;

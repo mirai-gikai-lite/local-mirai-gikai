@@ -36,9 +36,23 @@ export function inspectCouncil(data: Council) {
     if (summary.length < 15 || /という内容の議案です[。.]?$/.test(summary))
       warnings.push(`${id} 短い要約または定型文`);
     const previous = summaries.get(summary);
-    if (previous && previous !== c.bill_id)
+    const review = c.duplicate_review;
+    const duplicate = previous && previous !== c.bill_id;
+    const confirmed =
+      duplicate &&
+      review &&
+      review.other_bill_id === previous &&
+      review.summary === c.summary.trim();
+    if (duplicate && !confirmed)
       warnings.push(`${id} 他の議案と要約が同じ（${previous}）`);
-    else summaries.set(summary, c.bill_id);
+    if (!previous) summaries.set(summary, c.bill_id);
+    if (review) {
+      source(id, review.source_url);
+      if (!confirmed)
+        warnings.push(
+          `${id} 重複の確認記録が現在の要約または比較先と一致しません`
+        );
+    }
   }
   for (const b of data.bills)
     if (!explained.has(b.id)) warnings.push(`${b.id} 議案解説なし`);
@@ -46,9 +60,15 @@ export function inspectCouncil(data: Council) {
     source(q.id, q.source_url);
     if (!q.topics.length) warnings.push(`${q.id} 質問項目なし`);
     q.topics.forEach((t, i) => {
-      if (!t.question_summary.trim() || !t.answer_summary.trim())
+      const id = `${q.id} 項目${i + 1}`;
+      if (t.record_url) source(id, t.record_url);
+      if (!t.question_summary.trim()) warnings.push(`${id} 質問概要が空欄`);
+      if (t.outcome) {
+        if (!t.record_url)
+          warnings.push(`${id} 質問状況を確認できる会議録URLなし`);
+      } else if (!t.answer_summary.trim())
         warnings.push(
-          `${q.id} 項目${i + 1} 質問または答弁が空欄（取下げ等は確認のみ）`
+          `${id} 答弁が空欄（未実施の場合は状況と会議録URLを確認）`
         );
     });
   }

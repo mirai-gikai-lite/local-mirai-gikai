@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { routes } from "@/lib/routes";
 import type { GeneralQuestion } from "../../shared/types";
+import { outcomeLabels } from "../../shared/types";
 import { questionMetaLabel } from "../../shared/utils/question-type-label";
 
 interface GeneralQuestionCardProps {
@@ -15,7 +16,11 @@ export function GeneralQuestionCard({ question }: GeneralQuestionCardProps) {
     question.session_day,
     question.question_order
   );
-  const topicTitles = question.topics.map((t) => t.title).join(" / ");
+  const topicTitles = question.topics
+    .map((t) =>
+      t.outcome ? `【${outcomeLabels[t.outcome]}】${t.title}` : t.title
+    )
+    .join(" / ");
 
   return (
     <Link

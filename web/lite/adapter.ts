@@ -102,7 +102,7 @@ export function adapt(data: Council, today: string) {
   const bills = data.bills.map((b) => {
     const texts = data.contents
       .filter((c) => c.bill_id === b.id)
-      .map((c) => ({ ...dates, ...c }));
+      .map(({ duplicate_review: _review, ...c }) => ({ ...dates, ...c }));
     const normal =
       texts.find((c) => c.difficulty_level === "normal") ?? texts[0];
     const hard = texts.find((c) => c.difficulty_level === "hard");

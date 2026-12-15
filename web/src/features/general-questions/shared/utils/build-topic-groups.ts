@@ -1,6 +1,8 @@
 import type { GeneralQuestion, GeneralQuestionTopic } from "../types";
 
 export type TopicEntry = {
+  outcome?: GeneralQuestionTopic["outcome"];
+  recordUrl?: string;
   title: string;
   questionSummary: string;
   answerSummary: string;
@@ -274,6 +276,8 @@ function buildEntry(
   const useBlockSummary = !!first.block_summary;
   return {
     title: first.title,
+    outcome: first.outcome,
+    recordUrl: first.record_url,
     questionSummary: first.question_summary,
     answerSummary: first.block_summary ?? first.answer_summary,
     answererRole: useBlockSummary ? "" : first.answerer_role,
@@ -305,7 +309,13 @@ export function buildTopicGroups(questions: GeneralQuestion[]): TopicGroup[] {
     for (const t of q.topics) {
       const { label, iconName } = assignCategory(t.title);
 
-      if (currentBlock && currentBlock.categoryLabel === label) {
+      // Each non-answered item needs its own explanation, even within the same category.
+      if (
+        !t.outcome &&
+        currentBlock &&
+        !currentBlock.topics[0].outcome &&
+        currentBlock.categoryLabel === label
+      ) {
         currentBlock.topics.push(t);
       } else {
         currentBlock = { q, topics: [t], iconName, categoryLabel: label };

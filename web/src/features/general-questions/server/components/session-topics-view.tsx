@@ -1,27 +1,28 @@
 import "server-only";
 import {
-  Baby,
-  Shield,
-  Heart,
-  Leaf,
-  Circle,
   ArrowRight,
-  Stethoscope,
+  Baby,
   Building2,
-  Trophy,
+  Circle,
   Globe,
-  Sprout,
-  Scale,
+  Heart,
   Landmark,
+  Leaf,
+  Scale,
+  Shield,
+  Sprout,
+  Stethoscope,
+  Trophy,
 } from "lucide-react";
 import Link from "next/link";
 import { routes } from "@/lib/routes";
+import { TopicOutcomeNotice } from "../../shared/topic-outcome";
 import type { GeneralQuestion } from "../../shared/types";
-import { buildTopicGroups } from "../../shared/utils/build-topic-groups";
 import type {
   TopicEntry,
   TopicGroup,
 } from "../../shared/utils/build-topic-groups";
+import { buildTopicGroups } from "../../shared/utils/build-topic-groups";
 import { GeneralQuestionList } from "./general-question-list";
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -142,21 +143,31 @@ function TopicCard({
             </span>
           )}
         </div>
-        <p className="text-sm text-mirai-text leading-relaxed">
-          {entry.answerSummary}
-        </p>
+        {entry.outcome ? (
+          <TopicOutcomeNotice
+            topic={{
+              outcome: entry.outcome,
+              record_url: entry.recordUrl,
+              question_summary: entry.questionSummary,
+            }}
+          />
+        ) : (
+          <p className="text-sm text-mirai-text leading-relaxed">
+            {entry.answerSummary}
+          </p>
+        )}
       </div>
       <div
         className={`px-4 py-2.5 border-t ${style.header} flex items-center justify-between gap-2`}
       >
         <p className="text-xs text-mirai-text-secondary line-clamp-1 flex-1">
-          {entry.questioner.name}議員の質問より
+          {entry.questioner.name}議員の{entry.outcome ? "通告" : "質問"}より
         </p>
         <Link
           href={routes.questionDetail(entry.questioner.id)}
           className={`inline-flex items-center gap-1 text-xs font-medium ${style.text} hover:underline shrink-0`}
         >
-          質疑の詳細
+          {entry.outcome ? "経緯の詳細" : "質疑の詳細"}
           <ArrowRight className="h-3 w-3" />
         </Link>
       </div>
@@ -229,7 +240,8 @@ export function SessionTopicsView({ questions }: SessionTopicsViewProps) {
                 <span>{q.questioner_name} 議員</span>
                 {q.topics.length > 0 && (
                   <span className="text-xs text-mirai-text-secondary">
-                    （{q.topics.length}件）
+                    （{q.topics.some((t) => t.outcome) ? "通告" : ""}
+                    {q.topics.length}件）
                   </span>
                 )}
               </Link>
