@@ -55,6 +55,29 @@ export const dataset = z
         })
       )
       .default([]),
+    flash: z
+      .array(
+        row.extend({
+          sessionId: segment,
+          date: z.iso.date(),
+          title: text,
+          video: httpUrl,
+          chat: z
+            .array(
+              z.discriminatedUnion("side", [
+                z.object({ side: z.literal("sys"), text, tm: text.optional() }),
+                z.object({
+                  side: z.enum(["q", "a"]),
+                  who: text,
+                  text,
+                  tm: text.optional(),
+                }),
+              ])
+            )
+            .min(1),
+        })
+      )
+      .default([]),
     site: z.object({
       home: z
         .strictObject({
@@ -246,6 +269,18 @@ export function readCouncil(input: unknown) {
   for (const [name, rows] of Object.entries(tables))
     index<{ id: string }>(rows, name);
   const sessions = index(data.council_sessions, "council_sessions");
+  for (const day of data.flash) {
+    if (!site.home) throw new Error("議会速報には site.home が必要です");
+    const session = sessions.get(day.sessionId);
+    if (
+      !session ||
+      day.date < session.start_date ||
+      (session.end_date && day.date > session.end_date)
+    )
+      throw new Error(day.id + " 速報の会期または日付が不正です");
+    if (day.chat.every((m) => m.side === "sys"))
+      throw new Error(day.id + " 速報に発言がありません");
+  }
   for (const theme of data.themes) {
     for (const step of theme.steps)
       requireId(sessions, step.sessionId, "themes.sessionId");
@@ -295,6 +330,7 @@ export function readCouncil(input: unknown) {
     site,
     budgets: budgets.sort((a, b) => b.year - a.year),
     themes: data.themes,
+    flash: data.flash.sort((a, b) => b.date.localeCompare(a.date)),
     members,
     factions,
     sessions: data.council_sessions.sort((a, b) =>

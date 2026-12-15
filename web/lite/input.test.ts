@@ -6,6 +6,7 @@ import { readCouncil } from "./data";
 import example from "./example.json";
 import { loadCouncil } from "./input";
 import { checkLinks } from "./links";
+import { latestFlash } from "./portal-utils";
 import { inspectCouncil } from "./quality";
 
 const { site, council_members, factions, council_sessions, ...tables } =
@@ -26,6 +27,23 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe("会期別入力", () => {
+  it("分割した速報は日付順で、対象会期の速報がなければ別会期に誘導しない", () => {
+    save("site.json", { ...site, home: {} });
+    const day = {
+      sessionId: "s1",
+      title: "委員会",
+      video: "https://example.org/video",
+      chat: [{ side: "q", who: "委員", text: "質問" }],
+    };
+    save("flash.json", [
+      { ...day, id: "early", date: "2026-12-02" },
+      { ...day, id: "late", date: "2026-12-05" },
+    ]);
+    const { flash } = loadCouncil(root);
+    expect(latestFlash(flash)?.id).toBe("late");
+    expect(latestFlash(flash, "s1")?.id).toBe("late");
+    expect(latestFlash(flash, "other")).toBeUndefined();
+  });
   it("予算だけを追加した場合はテーマを表示しない", () => {
     save("budgets.json", [{ year: 2026, total: 5, expenses: { 教育費: 5 } }]);
     const data = loadCouncil(root);
@@ -36,6 +54,7 @@ describe("会期別入力", () => {
     const before = loadCouncil(root);
     save("budgets.json", []);
     save("themes.json", []);
+    save("flash.json", []);
     expect(loadCouncil(root)).toEqual(before);
     save("themes.json", [
       { id: "test", name: "教育", steps: [{ sessionId: "s1", text: "給食" }] },

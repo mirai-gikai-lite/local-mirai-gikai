@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CalendarDays,
   ChartNoAxesColumn,
+  MessageCircle,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
@@ -12,6 +13,7 @@ import {
   type Card,
   category,
   days,
+  latestFlash,
   type Period,
   type Portal,
   periodFor,
@@ -531,6 +533,7 @@ export function PortalHome({
   }, []);
   const s = periodFor(sessions, today),
     current = sessions.find((m) => m.slug === slug);
+  const latest = latestFlash(config.flash, (current ?? s)?.id);
   const questions = sessions.find((m) => m.questions > 0 && m.start <= today);
   return (
     <>
@@ -561,6 +564,16 @@ export function PortalHome({
         <div className="wrap">
           {view === "home" && s && (
             <Progress s={s} today={today} base={base} bills={bills} />
+          )}
+          {latest && (view === "home" || current) && (
+            <a className="flash-link" href={base + "/flash/" + latest.id + "/"}>
+              <MessageCircle aria-hidden />
+              <strong>議会速報</strong>
+              <span>
+                {md(latest.date)}　{latest.title}のやり取りを読む
+              </span>
+              <ArrowRight aria-hidden />
+            </a>
           )}
           <Browse
             config={config}

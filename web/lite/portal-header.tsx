@@ -5,14 +5,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../src/components/ui/button";
 import { useRubyToggle } from "../src/lib/rubyful/use-ruby-toggle";
-import type { Period, Portal } from "./portal-utils";
+import { latestFlash, type Period, type Portal } from "./portal-utils";
 
 export function PortalHeader({
   config,
   sessions,
 }: {
   config: Portal["config"];
-  sessions: Pick<Period, "slug" | "name" | "questions" | "bills">[];
+  sessions: Pick<Period, "id" | "slug" | "name" | "questions" | "bills">[];
 }) {
   const { base, city, logo, budget, themes, dual, level } = config;
   const path = usePathname();
@@ -21,6 +21,7 @@ export function PortalHeader({
       path.startsWith("/sessions/" + s.slug + "/") ||
       path === "/sessions/" + s.slug
   );
+  const latest = latestFlash(config.flash, current?.id);
   const scope = base + (current ? "/sessions/" + current.slug : "");
   const { rubyEnabled, handleRubyToggle } = useRubyToggle();
   const [large, setLarge] = useState(false);
@@ -120,6 +121,9 @@ export function PortalHeader({
             <a href={current ? scope + "/#committees" : base + "/committees/"}>
               委員会
             </a>
+            {latest && (
+              <a href={base + "/flash/" + latest.id + "/"}>議会速報</a>
+            )}
             <a href={base + "/members/"}>議員</a>
             <a href={base + "/sessions/"}>過去の会期</a>
             {budget && <a href={base + "/budget/"}>予算の推移</a>}

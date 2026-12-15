@@ -106,7 +106,8 @@ function generate(level: "normal" | "hard") {
       '\n@source "../";\n' +
       read("lite/footer.css") +
       (enabled ? "\n" + read("lite/insights.css") : "") +
-      (portal ? "\n" + read("lite/portal.css") : "")
+      (portal ? "\n" + read("lite/portal.css") : "") +
+      (data.flash.length ? "\n" + read("lite/flash.css") : "")
   );
   write(
     "src/app/layout.tsx",
@@ -145,7 +146,8 @@ function generate(level: "normal" | "hard") {
     const file = "src/app/(main)/layout.tsx";
     const header = {
       config: portal.config,
-      sessions: portal.sessions.map(({ slug, name, bills, questions }) => ({
+      sessions: portal.sessions.map(({ id, slug, name, bills, questions }) => ({
+        id,
         slug,
         name,
         bills,
@@ -167,12 +169,30 @@ function generate(level: "normal" | "hard") {
       layout,
       read(layout).replace(
         "if (isWide) {",
-        `if(pathname==="/"||/^\\/(budget|themes|sessions\\/[^/]+)\\/?$/.test(pathname)){
+        `if(pathname==="/"||/^\\/(budget|themes|flash\\/[^/]+|sessions\\/[^/]+)\\/?$/.test(pathname)){
       return <div style={{paddingTop:96}}>{children}</div>;
     }
     if (isWide) {`
       )
     );
+    if (data.flash.length) {
+      const props = { base, days: portal.config.flash };
+      write(
+        "src/app/(main)/flash/[id]/page.tsx",
+        `
+import {Flash} from "../../../../../../lite/flash";
+import {notFound} from "next/navigation";
+import type {Council} from "../../../../../../lite/data";
+const days:Council["flash"] = ${JSON.stringify(data.flash)};
+export function generateStaticParams(){return days.map(({id})=>({id}))}
+export default async function Page({params}:{params:Promise<{id:string}>}){
+ const {id}=await params;
+ const day=days.find(d=>d.id===id);
+ if(!day)notFound();
+ return <Flash key={id} day={day} {...${JSON.stringify(props)}}/>;
+}`
+      );
+    }
     if (sessions.length)
       write(
         "src/app/(main)/sessions/[slug]/page.tsx",

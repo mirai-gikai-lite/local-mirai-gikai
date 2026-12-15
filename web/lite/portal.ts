@@ -60,6 +60,12 @@ export function buildPortal(
     sample: site.sample,
     budget: data.budgets.length > 0,
     themes: data.themes.length > 0,
+    flash: data.flash.map(({ id, date, title, sessionId }) => ({
+      id,
+      date,
+      title,
+      sessionId,
+    })),
     today: model.hero.today,
   };
   const bills = model.bills.map((b) => {

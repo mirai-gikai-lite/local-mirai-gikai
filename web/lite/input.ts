@@ -22,6 +22,7 @@ const sessionSchema = dataset
   .omit({
     budgets: true,
     themes: true,
+    flash: true,
     site: true,
     factions: true,
     council_members: true,
@@ -69,6 +70,9 @@ function readDirectory(root: string) {
   return readCouncil({
     budgets: files.includes("budgets.json")
       ? load("budgets.json", dataset.shape.budgets)
+      : [],
+    flash: files.includes("flash.json")
+      ? load("flash.json", dataset.shape.flash)
       : [],
     themes: files.includes("themes.json")
       ? load("themes.json", dataset.shape.themes)

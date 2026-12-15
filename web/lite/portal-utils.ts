@@ -1,6 +1,12 @@
 import type { buildPortal } from "./portal";
 export type Portal = ReturnType<typeof buildPortal>;
 export type Period = Portal["sessions"][number];
+export function latestFlash(
+  days: Portal["config"]["flash"],
+  sessionId?: string
+) {
+  return sessionId ? days.find((day) => day.sessionId === sessionId) : days[0];
+}
 export type Card = Portal["bills"][number];
 export function category(b: Pick<Card, "name" | "status">) {
   if (b.status === "reported") return "報告";
