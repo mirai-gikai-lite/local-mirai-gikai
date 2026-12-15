@@ -32,6 +32,13 @@ const dual = model.bills.some(
 );
 function generate(level: "normal" | "hard") {
   const base = prefix + (level === "hard" ? "/hard" : "");
+  const features = {
+    base,
+    budget: data.budgets.length > 0,
+    themes: data.themes.length > 0,
+  };
+  const enabled = features.budget || features.themes;
+  const nav = `<InsightsNav {...${JSON.stringify(features)}} />`;
   // Stage only the public routes. The original Next project and database builds stay untouched.
   rmSync(join(root, "src"), { recursive: true, force: true });
   cpSync("src", join(root, "src"), {
@@ -70,7 +77,8 @@ function generate(level: "normal" | "hard") {
       "../../../node_modules"
     ) +
       '\n@source "../";\n' +
-      read("lite/footer.css")
+      read("lite/footer.css") +
+      (enabled ? "\n" + read("lite/insights.css") : "")
   );
   write(
     "src/app/layout.tsx",
@@ -105,6 +113,41 @@ function generate(level: "normal" | "hard") {
     "export function BillDisclaimer(){return null}"
   );
   const { sessions, bills, questions, meetings, members, archives } = model;
+  function insightPage(
+    route: string,
+    title: string,
+    component: string,
+    props: object
+  ) {
+    write(
+      `src/app/(main)/${route}/page.tsx`,
+      `
+import { InsightsNav, ${component} } from "../../../../../lite/insights";
+export const metadata={title:${JSON.stringify(title + " | " + site.name)}};
+export default function Page(){return <div className="li-page">
+<a href="${base}/">← トップに戻る</a>
+${nav}
+<${component} {...${JSON.stringify(props)}} />
+</div>}`
+    );
+  }
+  if (features.budget)
+    insightPage("budget", "予算の推移", "Budget", { budgets: data.budgets });
+  if (features.themes)
+    insightPage("themes", "テーマ別", "Themes", {
+      themes: data.themes,
+      base,
+      sessions: sessions.map(
+        ({ id, name, slug, hasBills, hasQuestions, council_url }) => ({
+          id,
+          name,
+          slug,
+          hasBills,
+          hasQuestions,
+          council_url,
+        })
+      ),
+    });
   // Don't publish the DB template's jurisdiction or chat data policy as a municipality's own.
   for (const [route, title] of [
     ["terms", "利用規約"],
@@ -152,6 +195,13 @@ export default function Notice(){return <LegalPageLayout title="${title}" classN
         "<BillsSessionProgressCard",
         "<BillsSessionProgressCard preparing={heroData.preparing}"
       );
+    if (!route && enabled) {
+      page =
+        'import {InsightsNav} from "../../../../lite/insights";\n' +
+        page
+          .replace("{hasArchiveBand && (", () => nav + "\n{hasArchiveBand && (")
+          .replace("<ArchiveHomeView", () => nav + "\n<ArchiveHomeView");
+    }
     if (params)
       page +=
         "\nexport function generateStaticParams(){return " +
@@ -315,6 +365,14 @@ export const loaders=createLoaders(payload as unknown as PublicData,"${level}");
   );
   const dest = level === "hard" ? "out-json/hard" : "out-json";
   const out = join(root, "out");
+  const home = read(join(out, "index.html"));
+  for (const route of ["budget", "themes"] as const) {
+    if (
+      features[route] !== existsSync(join(out, route, "index.html")) ||
+      features[route] !== home.includes(`href="${base}/${route}/"`)
+    )
+      throw new Error(`${route} の公開設定と出力が一致しません`);
+  }
   for (const file of readdirSync(out, { recursive: true, encoding: "utf8" })) {
     if (!file.endsWith(".html")) continue;
     const html = read(join(out, file));

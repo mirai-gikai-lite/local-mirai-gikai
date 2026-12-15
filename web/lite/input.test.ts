@@ -26,6 +26,24 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe("会期別入力", () => {
+  it("予算だけを追加した場合はテーマを表示しない", () => {
+    save("budgets.json", [{ year: 2026, total: 5, expenses: { 教育費: 5 } }]);
+    const data = loadCouncil(root);
+    expect(data.budgets).toHaveLength(1);
+    expect(data.themes).toEqual([]);
+  });
+  it("任意ファイルは独立して追加でき、空の配列は省略時と同じ", () => {
+    const before = loadCouncil(root);
+    save("budgets.json", []);
+    save("themes.json", []);
+    expect(loadCouncil(root)).toEqual(before);
+    save("themes.json", [
+      { id: "test", name: "教育", steps: [{ sessionId: "s1", text: "給食" }] },
+    ]);
+    expect(loadCouncil(root).themes).toHaveLength(1);
+    save("budgets.json", [{ year: 2026, total: 5, expenses: { 教育費: 5 } }]);
+    expect(loadCouncil(root).budgets).toHaveLength(1);
+  });
   it("単一ファイルと同じ名簿・議案・質問・委員会・賛否を返す", () => {
     const extra = {
       bill_member_stances: [

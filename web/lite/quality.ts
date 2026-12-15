@@ -8,6 +8,8 @@ export function inspectCouncil(data: Council) {
     else if (!sources.has(url)) sources.set(url, id);
   }
   const numbers = new Map<string, string>();
+  for (const b of data.budgets)
+    source(String(b.year) + "年度予算", b.sourceUrl);
   const summaries = new Map<string, string>();
   const published = new Set(data.bills.map((b) => b.id));
   const explained = new Set<string>();

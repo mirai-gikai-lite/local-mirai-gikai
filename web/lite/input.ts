@@ -20,6 +20,8 @@ function json(file: string): unknown {
 
 const sessionSchema = dataset
   .omit({
+    budgets: true,
+    themes: true,
     site: true,
     factions: true,
     council_members: true,
@@ -63,7 +65,14 @@ function readDirectory(root: string) {
         a.council_sessions[0].start_date
       )
     );
+  const files = readdirSync(root);
   return readCouncil({
+    budgets: files.includes("budgets.json")
+      ? load("budgets.json", dataset.shape.budgets)
+      : [],
+    themes: files.includes("themes.json")
+      ? load("themes.json", dataset.shape.themes)
+      : [],
     ...shared,
     council_sessions: parts.flatMap((p) => p.council_sessions),
     bills: parts.flatMap((p) => p.bills),

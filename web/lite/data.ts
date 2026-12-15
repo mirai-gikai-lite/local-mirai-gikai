@@ -22,6 +22,27 @@ const topic = z.object({
 // Only fields used by the public renderer are retained. Never copy raw input.
 export const dataset = z
   .object({
+    budgets: z
+      .array(
+        z.strictObject({
+          year: z.int().min(1900).max(9999),
+          total: z.int().positive(),
+          expenses: z.record(text, z.int().nonnegative()),
+          note: text.optional(),
+          sourceUrl: httpUrl.optional(),
+        })
+      )
+      .default([]),
+    themes: z
+      .array(
+        z.strictObject({
+          id: segment,
+          name: text,
+          summary: text.optional(),
+          steps: z.array(z.strictObject({ sessionId: segment, text })).min(1),
+        })
+      )
+      .default([]),
     site: z.object({
       name: text,
       operator: text,
@@ -164,13 +185,29 @@ function checkBillKeys<T extends { bill_id: string }>(
 
 export function readCouncil(input: unknown) {
   const data = dataset.parse(input);
-  const { site, ...tables } = data;
+  const { site, budgets, ...tables } = data;
+  const fiscalYears = new Set<number>();
+  for (const b of budgets) {
+    if (fiscalYears.has(b.year)) throw new Error(`budgets: 年度重複 ${b.year}`);
+    fiscalYears.add(b.year);
+    if (Object.values(b.expenses).reduce((sum, n) => sum + n, 0) !== b.total)
+      throw new Error(`budgets: ${b.year}年度の費目合計が総額と一致しません`);
+  }
   checkBillKeys(data.bill_contents, "difficulty_level");
   checkBillKeys(data.faction_stances, "faction_id");
   checkBillKeys(data.bill_member_stances, "member_id");
   for (const [name, rows] of Object.entries(tables))
     index<{ id: string }>(rows, name);
   const sessions = index(data.council_sessions, "council_sessions");
+  for (const theme of data.themes) {
+    for (const step of theme.steps)
+      requireId(sessions, step.sessionId, "themes.sessionId");
+    theme.steps.sort((a, b) =>
+      (sessions.get(b.sessionId)?.start_date ?? "").localeCompare(
+        sessions.get(a.sessionId)?.start_date ?? ""
+      )
+    );
+  }
   for (const session of sessions.values()) {
     if (session.end_date && session.end_date < session.start_date)
       throw new Error(`${session.id}: 閉会日が開会日より前です`);
@@ -200,6 +237,8 @@ export function readCouncil(input: unknown) {
     item.publish_status === "published";
   return {
     site,
+    budgets: budgets.sort((a, b) => b.year - a.year),
+    themes: data.themes,
     members,
     factions,
     sessions: data.council_sessions.sort((a, b) =>
