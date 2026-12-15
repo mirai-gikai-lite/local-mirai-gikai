@@ -30,7 +30,8 @@ export function validateInput() {
       throw new Error(
         "GIKAI_JSON にファイルまたはディレクトリを指定してください"
       );
-    const data = loadCouncil(resolve("..", input));
+    const inputPath = resolve("..", input);
+    const data = loadCouncil(inputPath);
     const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
     const model = adapt(data, today);
     const { warnings, sources } = inspectCouncil(data);
@@ -38,7 +39,7 @@ export function validateInput() {
       `公開対象　${data.sessions.length}会期、議案・報告 ${data.bills.length}件、質問 ${data.questions.length}件、委員会 ${data.meetings.length}件`,
       ...warnings,
     ]);
-    return { data, model, sources };
+    return { data, model, sources, inputPath };
   } catch (e) {
     report("Lite 入力エラー", [
       "処理を停止しました。実行ログでファイル名とエラー内容を確認してください。",

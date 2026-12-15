@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -11,9 +12,10 @@ import {
 import { dirname, join } from "node:path";
 import { municipality } from "./data";
 import { createLoaders } from "./loaders";
+import { buildPortal } from "./portal";
 import { validateInput } from "./report";
 
-const { data, model } = validateInput();
+const { data, model, inputPath } = validateInput();
 const { site } = data;
 const city = municipality(site);
 const url = new URL(process.env.GIKAI_URL ?? "http://localhost:3000/");
@@ -48,6 +50,31 @@ function generate(level: "normal" | "hard") {
   });
   rmSync(join(root, "public"), { recursive: true, force: true });
   cpSync("public", join(root, "public"), { recursive: true, force: true });
+  function asset(name: string) {
+    if (!site.home || !lstatSync(inputPath).isDirectory()) return;
+    const file = join(inputPath, name);
+    if (!existsSync(file)) return;
+    if (!lstatSync(file).isFile())
+      throw new Error(name + " は通常ファイルを指定してください");
+    return readFileSync(file);
+  }
+  const logo = asset("logo.svg"),
+    hero = asset("hero.webp");
+  if (hero) writeFileSync(join(root, "public", "hero.webp"), hero);
+  const portal = site.home
+    ? buildPortal(
+        data,
+        model,
+        base,
+        level,
+        dual,
+        logo ? "data:image/svg+xml;base64," + logo.toString("base64") : "",
+        !!hero
+      )
+    : null;
+  const overview = portal
+    ? JSON.stringify({ config: portal.config, sessions: portal.sessions })
+    : "";
   cpSync("postcss.config.mjs", join(root, "postcss.config.mjs"));
   write(
     "tsconfig.json",
@@ -78,7 +105,8 @@ function generate(level: "normal" | "hard") {
     ) +
       '\n@source "../";\n' +
       read("lite/footer.css") +
-      (enabled ? "\n" + read("lite/insights.css") : "")
+      (enabled ? "\n" + read("lite/insights.css") : "") +
+      (portal ? "\n" + read("lite/portal.css") : "")
   );
   write(
     "src/app/layout.tsx",
@@ -113,14 +141,67 @@ function generate(level: "normal" | "hard") {
     "export function BillDisclaimer(){return null}"
   );
   const { sessions, bills, questions, meetings, members, archives } = model;
+  if (portal) {
+    const file = "src/app/(main)/layout.tsx";
+    const header = {
+      config: portal.config,
+      sessions: portal.sessions.map(({ slug, name, bills, questions }) => ({
+        slug,
+        name,
+        bills,
+        questions,
+      })),
+    };
+    write(
+      file,
+      'import {PortalHeader} from "../../../../lite/portal-header";\n' +
+        read(join(root, file))
+          .replace('import { Header } from "@/components/header";', "")
+          .replace(
+            "<Header />",
+            () => `<PortalHeader {...${JSON.stringify(header)}}/>`
+          )
+    );
+    const layout = "src/components/layouts/main-layout.tsx";
+    write(
+      layout,
+      read(layout).replace(
+        "if (isWide) {",
+        `if(pathname==="/"||/^\\/(budget|themes|sessions\\/[^/]+)\\/?$/.test(pathname)){
+      return <div style={{paddingTop:96}}>{children}</div>;
+    }
+    if (isWide) {`
+      )
+    );
+    if (sessions.length)
+      write(
+        "src/app/(main)/sessions/[slug]/page.tsx",
+        `
+import {PortalHome} from "../../../../../../lite/portal-home";
+export function generateStaticParams(){return ${JSON.stringify(sessions.map(({ slug }) => ({ slug })))};}
+export default async function Page({params}:{params:Promise<{slug:string}>}){const {slug}=await params;return <PortalHome {...${overview}} view="session" slug={slug}/>}`
+      );
+  }
   function insightPage(
     route: string,
     title: string,
     component: string,
     props: object
   ) {
+    const file = `src/app/(main)/${route}/page.tsx`;
+    if (portal) {
+      write(
+        file,
+        `
+import {${component}} from "../../../../../lite/insights";
+import {PortalHome} from "../../../../../lite/portal-home";
+export const metadata={title:${JSON.stringify(title + " | " + site.name)}};
+export default function Page(){return <PortalHome {...${overview}} view="${route}"><${component} {...${JSON.stringify(props)}} /></PortalHome>}`
+      );
+      return;
+    }
     write(
-      `src/app/(main)/${route}/page.tsx`,
+      file,
       `
 import { InsightsNav, ${component} } from "../../../../../lite/insights";
 export const metadata={title:${JSON.stringify(title + " | " + site.name)}};
@@ -135,6 +216,7 @@ ${nav}
     insightPage("budget", "予算の推移", "Budget", { budgets: data.budgets });
   if (features.themes)
     insightPage("themes", "テーマ別", "Themes", {
+      sessionPages: !!portal,
       themes: data.themes,
       base,
       sessions: sessions.map(
@@ -187,6 +269,14 @@ export default function Notice(){return <LegalPageLayout title="${title}" classN
   for (const [route, params] of Object.entries(routes)) {
     if (params && !params.length) continue;
     const file = join("src/app/(main)", route, "page.tsx");
+    if (!route && portal) {
+      write(
+        file,
+        `import {PortalHome} from "../../../../lite/portal-home";
+export default function Page(){return <PortalHome {...${JSON.stringify(portal)}}/>}`
+      );
+      continue;
+    }
     let page = read(file)
       .replace('new URL("/ogp.jpg",', `new URL("${base}/ogp.jpg",`)
       .replace('export const dynamic = "force-dynamic";', "");
@@ -366,6 +456,17 @@ export const loaders=createLoaders(payload as unknown as PublicData,"${level}");
   const dest = level === "hard" ? "out-json/hard" : "out-json";
   const out = join(root, "out");
   const home = read(join(out, "index.html"));
+  if (portal) {
+    if (
+      !home.includes("lp-home") ||
+      !home.includes("文字を大きく") ||
+      !home.includes("ふりがな")
+    )
+      throw new Error("自治体トップの生成を確認してください");
+    for (const s of sessions)
+      if (!existsSync(join(out, "sessions", s.slug, "index.html")))
+        throw new Error(s.slug + " の会期ページがありません");
+  }
   for (const route of ["budget", "themes"] as const) {
     if (
       features[route] !== existsSync(join(out, route, "index.html")) ||

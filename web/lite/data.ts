@@ -44,6 +44,13 @@ export const dataset = z
       )
       .default([]),
     site: z.object({
+      home: z
+        .strictObject({
+          region: text.optional(),
+          caption: text.optional(),
+          tagline: text.optional(),
+        })
+        .optional(),
       name: text,
       operator: text,
       operatorDisclosure: text.optional(),
@@ -64,6 +71,16 @@ export const dataset = z
         start_date: z.iso.date(),
         end_date: z.iso.date().nullish(),
         council_url: url,
+        scheduleUrl: url,
+        schedule: z
+          .array(
+            z.strictObject({
+              start: z.iso.date(),
+              end: z.iso.date().optional(),
+              label: text,
+            })
+          )
+          .optional(),
       })
     ),
     bills: z
@@ -72,6 +89,16 @@ export const dataset = z
           council_session_id: text,
           bill_number: text,
           is_featured: z.boolean().default(false),
+          featureOrder: z.int().positive().optional(),
+          comparison: z
+            .strictObject({
+              label: text,
+              before: text,
+              after: text,
+              badge: text,
+              note: text,
+            })
+            .optional(),
           thumbnail_url: url,
           published_at: z.iso.datetime({ offset: true }).nullish(),
           name: text,
@@ -209,6 +236,15 @@ export function readCouncil(input: unknown) {
     );
   }
   for (const session of sessions.values()) {
+    for (const event of session.schedule ?? []) {
+      const end = event.end ?? event.start;
+      if (
+        event.start < session.start_date ||
+        end < event.start ||
+        (session.end_date && end > session.end_date)
+      )
+        throw new Error(`${session.id}: 議会日程の範囲が不正です`);
+    }
     if (session.end_date && session.end_date < session.start_date)
       throw new Error(`${session.id}: 閉会日が開会日より前です`);
   }

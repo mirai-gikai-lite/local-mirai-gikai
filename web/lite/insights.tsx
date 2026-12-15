@@ -192,7 +192,12 @@ export function Themes({
   themes,
   sessions,
   base,
-}: Pick<Council, "themes"> & { sessions: Meeting[]; base: string }) {
+  sessionPages = false,
+}: Pick<Council, "themes"> & {
+  sessions: Meeting[];
+  base: string;
+  sessionPages?: boolean;
+}) {
   const [id, setId] = useState("");
   useEffect(() => {
     const sync = () => setId(window.location.hash.slice(1));
@@ -227,7 +232,9 @@ export function Themes({
             const path = base + "/sessions/" + s.slug;
             return (
               <li key={s.id + ":" + step.text}>
-                <h3>{s.name}</h3>
+                <h3>
+                  {sessionPages ? <a href={path + "/"}>{s.name} →</a> : s.name}
+                </h3>
                 <p>{step.text}</p>
                 {s.hasBills && <a href={path + "/bills/"}>議案・報告 →</a>}
                 {s.hasQuestions && (
