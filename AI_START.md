@@ -29,6 +29,8 @@ Muse などの AI にこのページの URL と自治体名を渡して始めら
 | `data/site.json` | 自治体の設定。次の項目を確認 |
 | `data/members.json`、`data/factions.json` | 各ファイルに確認済みの配列。未収録なら `[]` |
 | `data/sessions/YYYY-MM.json` | 定例会ごとに1ファイル。臨時会は `YYYY-MM-rinjiN.json`（N は回次） |
+| `data/logo.svg` | 自治体のロゴ（任意）。下記の「ロゴとトップ画」参照 |
+| `data/hero.webp` | トップ画（任意）。下記の「ロゴとトップ画」参照 |
 | `README.md` | 対象自治体、運営者、公開先、出典、収録範囲、更新方法とこの手順のリンク |
 
 `site.json` には `name`（みらい議会＠自治体名）、`cityName`、`home.region`（都道府県）、`operator`、`councilUrl`、`dataSourceUrl`（自治体リポジトリ）、`sourceCodeUrl`（Lite の /tree/固定SHA）、`usesAI`、`updated`（日本時間の更新日）を設定します。必要に応じて `operatorDisclosure` と `contactUrl` を追加します。準備中は `preparing` を true にし、公開前に見直します。このフラグはアクセス制限ではありません。
@@ -39,7 +41,7 @@ Muse などの AI にこのページの URL と自治体名を渡して始めら
 - 公式の提出議案一覧を基に議案番号を照合し、`bills` と `bill_contents` を同じファイルに入れます。各議案の `council_session_id` と各解説の `bill_id` を確認します。公表できるものだけを `published` にしてください。非公開情報・秘密鍵は下書きでも公開リポジトリに入れません。
 - 各議案の内容を原資料で確認し、市民に何がどう変わるかを中立にまとめます。金額・単位・施行日・対象者を照合し、確認できない効果を断定しません。原典へ直接戻れる URL を付けます。題名しかない場合は解説を捏造せず、未収録の理由を報告します。
 - 付託・委員会採決・本会議の最終議決を区別し、結果は公式発表で確認します。対象外の status を独自に作らず、未確認の結果を可決にしません。質問通告から答弁を推測しません。
-- 初回は会期・議案・解説を優先します。予算推移、テーマ別、録画速報、画像は任意です。空の機能を見せるために草加市のデータを入れないでください。
+- 初回は会期・議案・解説を優先します。予算推移、テーマ別、録画速報、ロゴ・トップ画は任意です。空の機能を見せるために草加市のデータを入れないでください。
 
 ### 見張りワークフロー（GitHub Actions）
 
@@ -47,6 +49,14 @@ Muse などの AI にこのページの URL と自治体名を渡して始めら
 - 検知したらIssueを立てて知らせます（`permissions: contents: read, issues: write`）。同じ題名のIssueが開いている間は重複して立てません。ワークフローは検知だけを担い、データの作成・更新は担当者（人またはAI）が公式原資料を確認して行います。
 - 見張る対象は会期ごとに変わるため、ファイル冒頭に対象会期と資料URLを明記し、会期が終わったら対象を更新するか削除します。公式サイトへは1日1回程度の常識的な頻度に留め、取得に失敗した日はエラーで落とさずログに残します。
 - 実例: 草加市 https://github.com/mirai-gikai-saitama/soka/blob/main/.github/workflows/watch.yml 、越谷市 https://github.com/mirai-gikai-saitama/koshigaya/blob/main/.github/workflows/watch.yml
+
+### ロゴとトップ画
+
+- ロゴ（`data/logo.svg`）とトップ画（`data/hero.webp`）は任意ですが、あると自治体らしさが出ます。担当者の確認を取ってから公開してください。
+- モチーフは自治体の公式シンボルや特色から選びます（市の木・花・鳥、川や山などの景観、名産・伝統工芸など）。公式サイトや市勢要覧で確認し、他市の素材や公式ロゴ・市章をそのまま流用しません。
+- ロゴは SVG で、他市と並んだときに揃うよう簡潔な図形と共通の配色（緑系＋差し色）にします。実例: 草加市 https://github.com/mirai-gikai-saitama/soka/blob/main/data/logo.svg 、越谷市 https://github.com/mirai-gikai-saitama/koshigaya/blob/main/data/logo.svg
+- トップ画は横長の風景（目安 1920px 幅の WebP、数百KB程度）で、生成画像でも構いません。実在の場所を描く場合は「イメージ」であることが分かるよう、`data/site.json` の `home.caption` に「○○のイメージ」と入れてください。文字や人物の顔は入れません。
+- 生成した画像は公開前に担当者に見せて確認を取ります。モチーフの根拠（何を描いたか）もあわせて伝えてください。
 
 ## 4. 検証と引き渡し
 
