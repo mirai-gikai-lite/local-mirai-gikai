@@ -882,6 +882,20 @@ html:has(.lp) {
 .lp .side time {
   flex: none;
 }
+/*
+ * 日程・委員会・質問の行ラベルは、flexアイテムとして縮められるようにする。
+ * テキストノード（匿名flexアイテム）のままだと min-width: auto で
+ * ルビで広がった幅より縮めず、ふりがな表示時に枠の右へはみ出す。
+ * flex: 1 にしないのは「本日」バッジの位置を変えないため。
+ */
+.lp .side .label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lp .today b,
+.lp .side .row svg {
+  flex: none;
+}
 .lp .bill,
 .lp .brand,
 .lp .side {
