@@ -12,6 +12,8 @@ const SELECTORS = {
 
 const CLASSES = {
   HIDDEN: "hidden",
+  // ルビ表示中であることをCSSへ伝える目印（styles.css の行間調整用）
+  RUBY_ENABLED: "ruby-enabled",
 } as const;
 
 class RubyfulClient {
@@ -21,6 +23,8 @@ class RubyfulClient {
    * ルビ要素の表示状態を更新
    */
   private updateRubyVisibility(visible: boolean): void {
+    document.documentElement.classList.toggle(CLASSES.RUBY_ENABLED, visible);
+
     const action = visible ? "remove" : "add";
 
     // Rubyful V2で自動生成されたルビ
@@ -32,6 +36,18 @@ class RubyfulClient {
   /**
    * 新しく追加されたルビ要素を処理
    */
+
+  /**
+   * 保存済みの設定を <html> のクラスへ反映する（初期表示用）
+   * ルビ要素が生成される前に行間を広げ、表示の跳ねを防ぐ
+   */
+  syncEnabledClass(): void {
+    this.isEnabled = getRubyEnabledFromStorage();
+    document.documentElement.classList.toggle(
+      CLASSES.RUBY_ENABLED,
+      this.isEnabled
+    );
+  }
 
   /**
    * ルビを表示

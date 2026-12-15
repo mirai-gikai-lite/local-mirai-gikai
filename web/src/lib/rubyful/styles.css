@@ -11,3 +11,15 @@ rt {
   -webkit-user-select: none;
   -moz-user-select: none;
 }
+
+/*
+ * ルビ表示中は行間を広げる。
+ * ルビは文字の上に乗るため、leading-tight / leading-none 等で
+ * 行間を詰めた見出し・バッジ・日程では枠の上にはみ出してしまう。
+ * <html> の ruby-enabled クラスは rubyful/index.ts が付け外しする。
+ * 対象はルビが付く main 配下のテキスト要素に絞り、
+ * ルビOFF時の見た目は変えない。
+ */
+html.ruby-enabled main :is(p, h1, h2, h3, h4, h5, h6, li, td, th, span, a) {
+  line-height: 1.9;
+}

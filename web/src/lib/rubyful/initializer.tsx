@@ -1,6 +1,7 @@
 "use client";
 
 import Script from "next/script";
+import { useEffect } from "react";
 import { rubyfulClient } from "./index";
 import "./styles.css";
 
@@ -18,6 +19,11 @@ declare global {
 }
 
 export function RubyfulInitializer() {
+  // ルビ生成前に行間調整用クラスを付けておく
+  useEffect(() => {
+    rubyfulClient.syncEnabledClass();
+  }, []);
+
   return (
     <Script
       src="https://rubyful-v2.s3.ap-northeast-1.amazonaws.com/v2/rubyful.js?t=20250507022654"
