@@ -88,6 +88,39 @@ describe("RubyfulClient", () => {
     });
   });
 
+  describe("ruby-enabledクラス", () => {
+    it("show()で<html>に付く", () => {
+      rubyfulClient.show();
+      expect(document.documentElement.classList.contains("ruby-enabled")).toBe(
+        true
+      );
+    });
+
+    it("hide()で<html>から外れる", () => {
+      rubyfulClient.show();
+      rubyfulClient.hide();
+      expect(document.documentElement.classList.contains("ruby-enabled")).toBe(
+        false
+      );
+    });
+
+    it("syncEnabledClass()がlocalStorageの値を反映する", () => {
+      localStorage.setItem("rubyful-enabled", "true");
+      rubyfulClient.syncEnabledClass();
+      expect(document.documentElement.classList.contains("ruby-enabled")).toBe(
+        true
+      );
+      expect(rubyfulClient.getIsEnabled()).toBe(true);
+
+      localStorage.setItem("rubyful-enabled", "false");
+      rubyfulClient.syncEnabledClass();
+      expect(document.documentElement.classList.contains("ruby-enabled")).toBe(
+        false
+      );
+      expect(rubyfulClient.getIsEnabled()).toBe(false);
+    });
+  });
+
   describe("getIsEnabledFromStorage", () => {
     it("localStorageの値を返す", () => {
       expect(rubyfulClient.getIsEnabledFromStorage()).toBe(false);
