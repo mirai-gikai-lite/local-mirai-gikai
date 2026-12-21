@@ -74,6 +74,7 @@ export const dataset = z
           date: z.iso.date(),
           title: text,
           video: httpUrl,
+          memberIds: z.array(segment).optional(),
           chat: z
             .array(
               z.discriminatedUnion("side", [
@@ -179,6 +180,7 @@ export const dataset = z
         article.extend({
           council_session_id: text,
           questioner_name: text,
+          questioner_id: segment.optional(),
           questioner_party: z.string().nullish(),
           question_type: z.enum(["general", "representative"]),
           session_day: z.int().positive(),
@@ -197,6 +199,9 @@ export const dataset = z
           faction_id: text.nullish(),
           slug: segment.optional(),
           official_profile_url: url,
+          name_kana: text.optional(),
+          committee_names: z.array(text).optional(),
+          unaffiliated: z.boolean().optional(),
           is_active: z.boolean(),
         })
       )
@@ -224,6 +229,11 @@ export const dataset = z
         article.extend({
           committee_slug: segment.optional(),
           committee_name: text,
+          committee_kind: text.optional(),
+          evidence: z.enum(["minutes", "video", "schedule"]).optional(),
+          attendance: z
+            .array(z.object({ member_id: segment, spoke: z.boolean() }))
+            .optional(),
           title: text,
           meeting_date: z.iso.date(),
           summary: z.string().nullish(),
@@ -322,6 +332,15 @@ export function readCouncil(input: unknown) {
   function requireId(ref: Map<string, unknown>, id: string, key: string) {
     if (!ref.has(id)) throw new Error(`${key}: 参照先なし ${id}`);
   }
+  function checkPeople(ids: string[]) {
+    if (new Set(ids).size !== ids.length) throw new Error("member_id: 重複");
+    for (const id of ids) requireId(members, id, "member_id");
+  }
+  for (const q of data.general_questions)
+    if (q.questioner_id) checkPeople([q.questioner_id]);
+  for (const day of data.flash) checkPeople(day.memberIds ?? []);
+  for (const meeting of data.committee_meetings)
+    checkPeople(meeting.attendance?.map((a) => a.member_id) ?? []);
   for (const item of [...data.bills, ...data.general_questions])
     requireId(sessions, item.council_session_id, "council_session_id");
   for (const item of [

@@ -19,6 +19,8 @@ export const JSON_RESULTS = [
   "consented",
   "ratified",
   "advisory_response",
+  "withdrawn",
+  "not_adopted",
 ] as const;
 export type JsonResult = (typeof JSON_RESULTS)[number];
 export type BillStatusEnum = BillRow["status"] | JsonResult;
@@ -132,6 +134,8 @@ export const BILL_STATUS_ORDER: Record<BillStatusEnum, number> = {
   consented: 0,
   ratified: 0,
   advisory_response: 0,
+  withdrawn: 0,
+  not_adopted: 2,
   approved: 0,
   adopted: 0,
   reported: 0,
@@ -162,6 +166,10 @@ export function getBillStatusLabel(status: BillStatusEnum): string {
       return "承認";
     case "advisory_response":
       return "答申";
+    case "withdrawn":
+      return "撤回";
+    case "not_adopted":
+      return "不採択";
     case "approved":
       return "可決";
     case "rejected":

@@ -56,6 +56,9 @@ export function adapt(data: Council, today: string) {
             .digest("hex")
             .slice(0, 16),
         committeeType: null,
+        kind: m.committee_kind,
+        evidence: m.evidence,
+        attendance: m.attendance ?? [],
         meetingDate: m.meeting_date,
         title: m.title,
         sourceId: null,
@@ -75,7 +78,11 @@ export function adapt(data: Council, today: string) {
             startVoiceNo: null,
             endVoiceNo: null,
           })),
-      }) satisfies CommitteeMeetingDetail
+      }) satisfies CommitteeMeetingDetail & {
+        kind?: string;
+        evidence?: string;
+        attendance: NonNullable<typeof m.attendance>;
+      }
   );
   const members = [...data.members.values()].map(
     (m) =>
@@ -83,7 +90,9 @@ export function adapt(data: Council, today: string) {
         id: m.id,
         name: m.name,
         slug: m.slug ?? m.id,
-        nameKana: null,
+        nameKana: m.name_kana ?? null,
+        committeeNames: m.committee_names ?? [],
+        unaffiliated: m.unaffiliated,
         aliases: [],
         district: null,
         factionId: m.faction_id ?? null,
@@ -97,7 +106,10 @@ export function adapt(data: Council, today: string) {
         questions: [],
         committeesActivity: [],
         reportFeeds: [],
-      }) satisfies CouncilMemberDetail
+      }) satisfies CouncilMemberDetail & {
+        committeeNames: string[];
+        unaffiliated?: boolean;
+      }
   );
   const bills = data.bills.map((b) => {
     const texts = data.contents
@@ -203,6 +215,13 @@ export function adapt(data: Council, today: string) {
     meetings,
     archives: buildArchives(meetings),
     members: members.filter((m) => m.isActive),
+    recordings: data.flash.map(({ id, date, title, memberIds, sessionId }) => ({
+      id,
+      date,
+      title,
+      memberIds: memberIds ?? [],
+      sessionId,
+    })),
     hero,
   };
 }

@@ -15,6 +15,8 @@ describe("JSON静的公開", () => {
     ["consented", "同意"],
     ["ratified", "承認"],
     ["advisory_response", "答申"],
+    ["withdrawn", "撤回"],
+    ["not_adopted", "不採択"],
     ["approved", "可決"],
     ["adopted", "採択"],
     ["partially_adopted", "趣旨採択"],
