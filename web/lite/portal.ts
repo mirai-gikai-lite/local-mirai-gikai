@@ -1,4 +1,5 @@
 import { getCardStatusLabel } from "../src/features/bills/shared/utils/bill-status";
+import { assignCategory } from "../src/features/general-questions/shared/utils/build-topic-groups";
 import { firstAskedTopic } from "../src/features/general-questions/shared/utils/question-preview";
 import type { PublicData } from "./adapter";
 import { type Council, municipality } from "./data";
@@ -19,6 +20,31 @@ export function buildPortal(
     );
     const first = questions.find(firstAskedTopic);
     const preview = first && firstAskedTopic(first);
+    const stories = questions
+      .flatMap((q) => {
+        const topic = q.topics.find(
+          (t) =>
+            !t.outcome && (t.answer_summary.trim() || t.question_summary.trim())
+        );
+        if (!topic) return [];
+        return [
+          {
+            href:
+              base +
+              "/questions/" +
+              q.id +
+              "/#topic-" +
+              (q.topics.indexOf(topic) + 1),
+            title: topic.title,
+            author: q.questioner_name,
+            label: assignCategory(topic.title).label,
+            text: (
+              topic.answer_summary.trim() || topic.question_summary.trim()
+            ).slice(0, 150),
+          },
+        ];
+      })
+      .slice(0, 3);
     // With no closing date, only include meetings through the last confirmed event.
     const through =
       s.end_date ??
@@ -43,12 +69,18 @@ export function buildPortal(
       events: s.schedule ?? [],
       scheduleUrl: s.scheduleUrl ?? null,
       committees,
+      stories,
       bills: model.bills.filter((b) => b.council_session_id === s.id).length,
       questions: questions.length,
       first: first && preview ? { id: first.id, title: preview.title } : null,
     };
   });
   const config = {
+    updated: site.updated,
+    budgetSummary: data.budgets.length
+      ? { year: data.budgets[0].year, total: data.budgets[0].total }
+      : null,
+    topics: data.themes.slice(0, 4).map(({ id, name }) => ({ id, name })),
     base,
     level,
     dual,

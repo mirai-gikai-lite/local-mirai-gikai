@@ -10,6 +10,13 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "../src/components/ui/button";
 import {
+  Discover,
+  Headlines,
+  LeadStory,
+  LocalStories,
+  Years,
+} from "./news-home";
+import {
   type Card,
   category,
   days,
@@ -108,19 +115,16 @@ function Progress({
   s,
   base,
   today,
-  bills,
 }: {
   s: Period;
   base: string;
   today: string;
-  bills: Card[];
 }) {
   const end = s.end ?? s.start;
   const remaining = days(today, end),
     total = days(s.start, end) + 1;
   const active = !!s.end && today >= s.start && remaining >= 0;
-  const pending = bills.filter((b) => b.sessionId === s.id && b.pending).length;
-  const showPending = active && pending > 0;
+
   return (
     <section className="session">
       <div>
@@ -134,11 +138,14 @@ function Progress({
                 ? "会期中"
                 : "閉会"}
         </b>
-        <h2>{s.name}</h2>
+        <h2>
+          <a href={periodPath(base, s)}>{s.name}</a>
+        </h2>
       </div>
       <div className="progress">
         <div>
-          {Number(s.start.slice(5, 7))}月{Number(s.start.slice(8))}日 開会
+          {s.start.slice(0, 4)}年{Number(s.start.slice(5, 7))}月
+          {Number(s.start.slice(8))}日 開会
           {active && s.end && (
             <b>
               {remaining === 0 ? (
@@ -167,8 +174,8 @@ function Progress({
       </div>
       {s.bills > 0 && (
         <a href={periodPath(base, s) + "bills/"}>
-          {showPending ? "審議中の議案" : "議案・報告"}{" "}
-          <strong>{showPending ? pending : s.bills}</strong> 件 <ArrowRight />
+          議案・報告
+          <strong>{s.bills}</strong> 件 <ArrowRight />
         </a>
       )}
     </section>
@@ -236,18 +243,37 @@ function Bills({
         }).toString()
       );
     window.addEventListener("lite:before-ruby-reload", save);
-    return () => window.removeEventListener("lite:before-ruby-reload", save);
+    window.addEventListener("pagehide", save);
+    return () => {
+      window.removeEventListener("pagehide", save);
+      window.removeEventListener("lite:before-ruby-reload", save);
+    };
   }, [storageKey, query, filter, all, limit]);
   const initial = !all && !query && filter === "すべて";
   const list = searchCards(bills, all ? undefined : current.id, query, filter);
-  const featured = initial
-    ? list
-        .filter((b) => b.order !== null)
-        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    : [];
-  const cards = featured.length ? featured : list.slice(0, limit);
+  const featured = bills
+    .filter((b) => b.sessionId === current.id && b.order !== null)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const overview = initial && featured.length > 0;
+  const cards = overview
+    ? list.filter((b) => b.order === null).slice(0, 2)
+    : list.slice(0, limit);
   return (
-    <section className="bills">
+    <section className="bills" id="news-bills">
+      {featured.length > 0 && (
+        <>
+          <h2>
+            注目の議案 <small>{current.name}</small>
+          </h2>
+          <LeadStory b={featured[0]} base={config.base} />
+          <div className="subnews">
+            {featured.slice(1).map((b) => (
+              <BillCard key={b.id} b={b} base={config.base} />
+            ))}
+          </div>
+        </>
+      )}
+      <h2>議案・報告を探す</h2>
       <form role="search" onSubmit={(e) => e.preventDefault()}>
         <Search />
         <input
@@ -296,17 +322,17 @@ function Bills({
         ))}
       </div>
       <div className="sectionTitle">
-        <h2>
-          {featured.length
-            ? "注目の議案"
+        <h3>
+          {overview
+            ? "今会期の議案・報告"
             : query
               ? "検索結果"
               : filter === "すべて"
                 ? "議案・報告"
                 : filter}
-        </h2>
+        </h3>
         <span id="count" aria-live="polite">
-          {featured.length ? current.name + "より" : list.length + "件"}
+          {list.length}件
         </span>
         {!initial && (
           <Button
@@ -323,24 +349,26 @@ function Bills({
           </Button>
         )}
       </div>
-      {cards.map((b) => (
-        <BillCard
-          b={b}
-          key={b.id}
-          base={config.base}
-          name={
-            all ? sessions.find((s) => s.id === b.sessionId)?.name : undefined
-          }
-        />
-      ))}
-      {!cards.length && (
+      <div className={overview ? "brief" : undefined}>
+        {cards.map((b) => (
+          <BillCard
+            b={b}
+            key={b.id}
+            base={config.base}
+            name={
+              all ? sessions.find((s) => s.id === b.sessionId)?.name : undefined
+            }
+          />
+        ))}
+      </div>
+      {!list.length && (
         <p>
           {initial
             ? "この会期の議案はまだ掲載されていません。"
             : "該当する議案はありません。条件を変えてお試しください。"}
         </p>
       )}
-      {featured.length > 0 ? (
+      {overview ? (
         <a className="wide" href={periodPath(config.base, current) + "bills/"}>
           今会期の議案・報告をすべて見る（{list.length}件）
         </a>
@@ -363,12 +391,10 @@ function Sidebar({
   s,
   base,
   today,
-  questions,
 }: {
   s: Period;
   base: string;
   today: string;
-  questions?: Period;
 }) {
   const events = s.events.length
     ? s.events
@@ -378,7 +404,7 @@ function Sidebar({
       ];
   return (
     <aside>
-      <section className="side">
+      <section className="side" id="schedule">
         <h2>
           <CalendarDays />
           議会日程
@@ -413,7 +439,7 @@ function Sidebar({
         )}
       </section>
       {s.committees.length > 0 && (
-        <section className="side">
+        <section className="side" id="recent-meetings">
           <h2>最近の委員会</h2>
           {s.committees.slice(0, 3).map((c) => (
             <a key={c.href} className="row" href={c.href}>
@@ -425,25 +451,6 @@ function Sidebar({
           ))}
           <a className="row" href={base + "/committees/"}>
             <span className="label">委員会一覧へ</span>
-            <ArrowRight />
-          </a>
-        </section>
-      )}
-      {questions && (
-        <section className="side">
-          <h2>一般質問・代表質問</h2>
-          <p>{questions.name}より</p>
-          {questions.first && (
-            <a
-              className="row"
-              href={base + "/questions/" + questions.first.id + "/"}
-            >
-              <span className="label">{questions.first.title}</span>
-              <ArrowRight />
-            </a>
-          )}
-          <a className="row" href={periodPath(base, questions) + "questions/"}>
-            <span className="label">質問一覧へ</span>
             <ArrowRight />
           </a>
         </section>
@@ -536,7 +543,59 @@ export function PortalHome({
   const s = periodFor(sessions, today),
     current = sessions.find((m) => m.slug === slug);
   const latest = latestFlash(config.flash, (current ?? s)?.id);
-  const questions = sessions.find((m) => m.questions > 0 && m.start <= today);
+
+  if (view === "home") {
+    const featured = bills.some(
+      (b) => b.sessionId === s?.id && b.order !== null
+    );
+    const questions = sessions.some((p) => p.questions && p.start <= today);
+    return (
+      <div className="lp lp-home news">
+        <div className="wrap">
+          <Headlines config={config} hasSessions={sessions.length > 0} />
+          {(config.preparing || !s) && (
+            <p className="record">データ準備中です。</p>
+          )}
+          {s && (
+            <>
+              <Progress s={s} today={today} base={base} />
+              <nav className="news-links" aria-label="議会情報">
+                <a href="#news-bills">
+                  {featured ? "注目の議案" : "議案・報告"}
+                </a>
+                <a href="#schedule">議会日程</a>
+                {questions && <a href="#local-stories">一般質問</a>}
+                <a
+                  href={
+                    s.committees.length
+                      ? "#recent-meetings"
+                      : base + "/committees/"
+                  }
+                >
+                  委員会
+                </a>
+              </nav>
+            </>
+          )}
+          <div className="news-layout">
+            {s && (
+              <Bills
+                key={s.id}
+                config={config}
+                sessions={sessions}
+                bills={bills}
+                current={s}
+              />
+            )}
+            <Discover config={config} />
+            {s && <Sidebar base={base} s={s} today={today} />}
+          </div>
+          <LocalStories sessions={sessions} base={base} today={today} />
+          <Years sessions={sessions} base={base} />
+        </div>
+      </div>
+    );
+  }
   return (
     <>
       <div className="lp lp-home">
@@ -564,10 +623,7 @@ export function PortalHome({
           </div>
         </section>
         <div className="wrap">
-          {view === "home" && s && (
-            <Progress s={s} today={today} base={base} bills={bills} />
-          )}
-          {latest && (view === "home" || current) && (
+          {latest && current && (
             <a className="flash-link" href={base + "/flash/" + latest.id + "/"}>
               <MessageCircle aria-hidden />
               <strong>議会速報</strong>
@@ -583,21 +639,6 @@ export function PortalHome({
             current={current}
             view={view}
           />
-          {view === "home" && (config.preparing || !s) && (
-            <p className="record">データ準備中です。</p>
-          )}
-          {view === "home" && s && (
-            <div className="columns">
-              <Bills
-                key={s.id}
-                config={config}
-                sessions={sessions}
-                bills={bills}
-                current={s}
-              />
-              <Sidebar base={base} s={s} today={today} questions={questions} />
-            </div>
-          )}
           {current && <Archive s={current} sessions={sessions} base={base} />}
         </div>
       </div>

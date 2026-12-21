@@ -107,7 +107,12 @@ function generate(level: "normal" | "hard") {
       read("lite/footer.css") +
       (enabled ? "\n" + read("lite/insights.css") : "") +
       (portal
-        ? "\n" + read("lite/portal.css") + "\n" + read("lite/archive.css")
+        ? "\n" +
+          read("lite/portal.css") +
+          "\n" +
+          read("lite/archive.css") +
+          "\n" +
+          read("lite/news-home.css")
         : "") +
       (data.flash.length ? "\n" + read("lite/flash.css") : "")
   );

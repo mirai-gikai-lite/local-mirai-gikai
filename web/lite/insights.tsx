@@ -15,7 +15,7 @@ export function InsightsNav({ base, budget, themes }: Features) {
 }
 
 const amount = (v: number) => v.toLocaleString("ja-JP") + "千円";
-function compact(v: number) {
+export function compact(v: number) {
   return v < 10000
     ? amount(v)
     : (Math.round(v / 10000) / 10).toFixed(1) + "億円";
