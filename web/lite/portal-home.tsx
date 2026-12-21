@@ -26,6 +26,7 @@ import {
   periodFor,
   searchCards,
 } from "./portal-utils";
+import { SectionNav } from "./section-nav";
 
 type Overview = Pick<Portal, "config" | "sessions">;
 const md = (date: string) =>
@@ -544,6 +545,30 @@ export function PortalHome({
     current = sessions.find((m) => m.slug === slug);
   const latest = latestFlash(config.flash, (current ?? s)?.id);
 
+  if (view === "budget" || view === "themes") {
+    return (
+      <div className="reader">
+        <SectionNav
+          view={view}
+          links={{
+            base,
+            budget: config.budget,
+            themes: config.themes,
+            flashId: config.flash[0]?.id,
+            hasSessions: sessions.length > 0,
+          }}
+        />
+        <div className="crumbs">
+          <a href={base + "/"}>議会トップ</a>　/　
+          {view === "budget" ? "予算の推移" : "テーマ別特集"}
+        </div>
+        <div className="li-page lp-insight">{children}</div>
+        <a className="return" href={base + "/"}>
+          ← 議会トップへ戻る
+        </a>
+      </div>
+    );
+  }
   if (view === "home") {
     const featured = bills.some(
       (b) => b.sessionId === s?.id && b.order !== null

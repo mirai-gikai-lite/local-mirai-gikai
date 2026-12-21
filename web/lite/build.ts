@@ -114,7 +114,8 @@ function generate(level: "normal" | "hard") {
           "\n" +
           read("lite/news-home.css")
         : "") +
-      (data.flash.length ? "\n" + read("lite/flash.css") : "")
+      (data.flash.length ? "\n" + read("lite/flash.css") : "") +
+      (enabled || data.flash.length ? "\n" + read("lite/reader.css") : "")
   );
   write(
     "src/app/layout.tsx",
@@ -183,7 +184,15 @@ function generate(level: "normal" | "hard") {
       )
     );
     if (data.flash.length) {
-      const props = { base, days: portal.config.flash };
+      const props = {
+        base,
+        days: portal.config.flash,
+        links: {
+          ...features,
+          hasSessions: sessions.length > 0,
+          flashId: portal.config.flash[0].id,
+        },
+      };
       write(
         "src/app/(main)/flash/[id]/page.tsx",
         `

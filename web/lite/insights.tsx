@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Council } from "./data";
 
 type Features = { base: string; budget: boolean; themes: boolean };
@@ -45,18 +45,46 @@ export function Budget({ budgets }: Pick<Council, "budgets">) {
       : b.total
   );
   const max = Math.max(1, ...values.map((v) => v ?? 0));
+  const latest = budgets[0];
+  if (!latest) return null;
+  const maximum = Math.max(...budgets.map((b) => b.total));
   return (
     <>
       <h1>予算の推移</h1>
       <p>一般会計の当初予算（歳出）を年度ごとに比較できます。</p>
+      <section className="feature-panel fiscal">
+        <div>
+          <b>{latest.year}年度　一般会計当初予算</b>
+          <strong>{compact(latest.total)}</strong>
+          <span>
+            前年度比　
+            {change(
+              latest.total,
+              budgets.find((b) => b.year === latest.year - 1)?.total
+            )}
+          </span>
+        </div>
+        <section aria-label="年度別歳出総額">
+          {budgets.map((b) => (
+            <div className="fiscal-row" key={b.year}>
+              <span>{b.year}年度</span>
+              <div>
+                <i style={{ width: (b.total / maximum) * 100 + "%" }} />
+              </div>
+              <b>{compact(b.total)}</b>
+            </div>
+          ))}
+        </section>
+      </section>
       <section className="li-card">
+        <h2>{selected ? selected + "の年度別金額" : "歳出の構成比"}</h2>
         <label>
           比べる項目
           <select
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
           >
-            <option value="">歳出総額</option>
+            <option value="">全費目（構成比）</option>
             {names.map((name) => (
               <option key={name}>{name}</option>
             ))}
@@ -72,12 +100,14 @@ export function Budget({ budgets }: Pick<Council, "budgets">) {
                 <b>{b.year}年度</b>
                 <div className="li-track">
                   {selected ? (
-                    <span
-                      style={{
-                        width: ((v ?? 0) / max) * 100 + "%",
-                        background: color(selected),
-                      }}
-                    />
+                    v === undefined ? null : (
+                      <span
+                        style={{
+                          width: (v / max) * 100 + "%",
+                          background: color(selected),
+                        }}
+                      />
+                    )
                   ) : (
                     names.map((name) => {
                       if (!Object.hasOwn(b.expenses, name) || !b.expenses[name])
@@ -118,7 +148,7 @@ export function Budget({ budgets }: Pick<Council, "budgets">) {
           {selected
             ? "棒の長さは金額を表します。"
             : "各年度の総額を100%として費目の割合を表示しています。"}
-          右端は前年度比です。
+          増減率は前年度比です。
         </p>
       </section>
       <Breakdown budgets={budgets} color={color} />
@@ -199,53 +229,122 @@ export function Themes({
   sessionPages?: boolean;
 }) {
   const [id, setId] = useState("");
+  const article = useRef<HTMLElement>(null);
   useEffect(() => {
     const sync = () => setId(window.location.hash.slice(1));
     sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    const switchTheme = () => {
+      sync();
+      if (window.matchMedia("(min-width:841px)").matches)
+        article.current?.scrollIntoView();
+    };
+    window.addEventListener("hashchange", switchTheme);
+    return () => window.removeEventListener("hashchange", switchTheme);
   }, []);
   const current = themes.find((t) => t.id === id) ?? themes[0];
   if (!current) return null;
   const byId = new Map(sessions.map((s) => [s.id, s]));
   return (
     <>
-      <h1>テーマ別に議論をたどる</h1>
-      <div className="li-nav">
-        {themes.map((t) => (
-          <a
-            key={t.id}
-            href={"#" + t.id}
-            aria-current={t.id === current.id ? "page" : undefined}
+      <h1>テーマ別特集</h1>
+      <p>会期をまたいで、議案や質問の経緯をたどれます。</p>
+      <div className="feature-columns">
+        <nav className="theme-rail" aria-label="テーマを選ぶ">
+          <select
+            aria-label="テーマを選ぶ"
+            value={current.id}
+            onChange={(e) => {
+              window.location.hash = e.target.value;
+            }}
           >
-            {t.name}
-          </a>
-        ))}
+            {themes.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+          {themes.map((t) => (
+            <a
+              key={t.id}
+              href={"#" + t.id}
+              aria-current={t.id === current.id ? "page" : undefined}
+            >
+              {t.name}
+            </a>
+          ))}
+        </nav>
+        <article ref={article} className="feature-main">
+          <div className="feature-panel">
+            <small>特集　{current.steps.length}件の記録</small>
+            <h2>{current.name}</h2>
+            {current.summary && <p>{current.summary}</p>}
+            <b>
+              {
+                byId.get(current.steps[current.steps.length - 1].sessionId)
+                  ?.name
+              }
+              {current.steps.length > 1 &&
+                " 〜 " + byId.get(current.steps[0].sessionId)?.name}
+            </b>
+          </div>
+          <ol className="timeline">
+            {current.steps.map((step, index) => {
+              const s = byId.get(step.sessionId);
+              if (!s) return null;
+              const path = base + "/sessions/" + s.slug;
+              return (
+                <li key={s.id + ":" + step.text}>
+                  {index === 0 && <h2>直近の掲載会期</h2>}
+                  {index === 1 && <h2>これまでの議論</h2>}
+                  <div className="li-card">
+                    <h3>
+                      {sessionPages ? (
+                        <a href={path + "/"}>{s.name} →</a>
+                      ) : (
+                        s.name
+                      )}
+                    </h3>
+                    <p>
+                      {step.text.split(/(?<=。)/u).map((sentence, i) => (
+                        <span
+                          // biome-ignore lint/suspicious/noArrayIndexKey: 掲載文の順序は固定
+                          key={i}
+                          className={
+                            index === 0 &&
+                            /課題として残|課題が残/.test(sentence)
+                              ? "issue"
+                              : undefined
+                          }
+                        >
+                          {index === 0
+                            ? sentence
+                                .split(
+                                  /([0-9０-９][0-9０-９,.，．兆億万千百十]*円)/u
+                                )
+                                .map((part, k) =>
+                                  k % 2 ? (
+                                    // biome-ignore lint/suspicious/noArrayIndexKey: 金額の文中位置
+                                    <strong key={k}>{part}</strong>
+                                  ) : (
+                                    part
+                                  )
+                                )
+                            : sentence}
+                        </span>
+                      ))}
+                    </p>
+                    {s.hasBills && <a href={path + "/bills/"}>議案・報告 →</a>}
+                    {s.hasQuestions && (
+                      <a href={path + "/questions/"}>一般質問・代表質問 →</a>
+                    )}
+                    {s.council_url && <a href={s.council_url}>原資料 ↗</a>}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </article>
       </div>
-      <article className="li-card">
-        <h2>{current.name}</h2>
-        {current.summary && <p>{current.summary}</p>}
-        <ol>
-          {current.steps.map((step) => {
-            const s = byId.get(step.sessionId);
-            if (!s) return null;
-            const path = base + "/sessions/" + s.slug;
-            return (
-              <li key={s.id + ":" + step.text}>
-                <h3>
-                  {sessionPages ? <a href={path + "/"}>{s.name} →</a> : s.name}
-                </h3>
-                <p>{step.text}</p>
-                {s.hasBills && <a href={path + "/bills/"}>議案・報告 →</a>}
-                {s.hasQuestions && (
-                  <a href={path + "/questions/"}>一般質問・代表質問 →</a>
-                )}
-                {s.council_url && <a href={s.council_url}>原資料 ↗</a>}
-              </li>
-            );
-          })}
-        </ol>
-      </article>
     </>
   );
 }
