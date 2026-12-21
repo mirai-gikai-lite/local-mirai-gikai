@@ -19,9 +19,21 @@ const topic = z
     title: text,
     question_summary: z.string(),
     answer_summary: z.string(),
+    answer_highlight: z.object({ value: text, caption: text }).optional(),
     answerer_role: z.string().nullish(),
     answerer_name: z.string().nullish(),
   })
+  .refine(({ answer_summary, answer_highlight }) => {
+    if (!answer_highlight) return true;
+    const { value } = answer_highlight;
+    const start = answer_summary.indexOf(value);
+    if (start < 0 || !/[0-9０-９]/.test(value)) return false;
+    // 「約120人」から「20人」など数値の一部を切り出さない。
+    return (
+      !/[約0-9０-９,.，．兆億万千]/.test(answer_summary.charAt(start - 1)) &&
+      !/[0-9０-９兆億万千]/.test(answer_summary.charAt(start + value.length))
+    );
+  }, "強調する数値は答弁要約から単位・概数表現を含めて引用してください")
   .refine(
     (t) =>
       !t.outcome ||
