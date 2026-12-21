@@ -363,18 +363,33 @@ export function Answers({ q }: { q: Question }) {
           {index + 1} / {q.topics.length}　{assignCategory(t.title).label}
         </span>
         <h2>{t.title}</h2>
+        <small>
+          テーマごとの要約です。発言の全文は公式資料をご確認ください。
+        </small>
         <section className="quote">
           <h3>
-            {t.outcome ? outcomeLabels[t.outcome] : "質問"}　{q.questioner_name}
+            <span>{t.outcome ? outcomeLabels[t.outcome] : "質問"}</span>
+            {q.questioner_name}
           </h3>
-          <p>{t.question_summary || "概要の掲載はありません。"}</p>
+          <div className="bubble">
+            <p>{t.question_summary || "概要の掲載はありません。"}</p>
+          </div>
         </section>
         {!t.outcome && (
           <section className="quote reply">
             <h3>
-              答弁　{t.answerer_role}　{t.answerer_name}
+              <span>答弁</span>
+              {[t.answerer_role, t.answerer_name].filter(Boolean).join("　")}
             </h3>
-            <p>{t.answer_summary || "答弁の掲載はありません。"}</p>
+            <div className="bubble">
+              <p>{t.answer_summary || "答弁の掲載はありません。"}</p>
+              {t.answer_highlight && (
+                <div className="answer-figure">
+                  <strong>{t.answer_highlight.value}</strong>
+                  {t.answer_highlight.caption}
+                </div>
+              )}
+            </div>
           </section>
         )}
         {t.record_url && (

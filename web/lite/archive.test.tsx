@@ -10,6 +10,39 @@ import { buildPortal } from "./portal";
 describe("Lite会期の質問", () => {
   const model = adapt(readCouncil(example), "2026-12-09");
   const q = model.questions[0];
+  it("質問と答弁の話者を区別し、指定された数値だけを要約に添える", () => {
+    const topic = {
+      ...q.topics[0],
+      answerer_role: "担当部長",
+      answerer_name: "山田 花子",
+      answer_summary: "当日の参加者は約120人です。",
+    };
+    const render = (t: typeof topic) =>
+      renderToStaticMarkup(<Answers q={{ ...q, topics: [t] }} />);
+    expect(render(topic)).not.toContain("answer-figure");
+    const html = render({
+      ...topic,
+      answer_highlight: { value: "約120人", caption: "当日の参加者数" },
+    });
+    expect(html).toContain(q.questioner_name);
+    expect(html).toContain("担当部長　山田 花子");
+    expect(html).toContain(topic.answer_summary);
+    expect(html).toContain("<strong>約120人</strong>当日の参加者数");
+  });
+  it.each([
+    "約500人",
+    "20人",
+    "120人",
+    "約12",
+    "当日",
+  ])("不正な数値の強調「%s」を拒否する", (value) => {
+    const input = structuredClone(example);
+    Object.assign(input.general_questions[0].topics[0], {
+      answer_summary: "当日の参加者は約120人です。",
+      answer_highlight: { value, caption: "当日の参加者数" },
+    });
+    expect(() => readCouncil(input)).toThrow(/強調する数値/);
+  });
   it("同じタイトルでも元の順で別のテーマへ移動できる", () => {
     const html = renderToStaticMarkup(
       <QuestionList
