@@ -1,0 +1,198 @@
+.la.guide {
+  --paper: #f5f5f1;
+  --panel: #fff;
+  --ink: #14251c;
+  --soft: #e5eddf;
+  --link: #146246;
+  --edge: #dfe4dc;
+  --muted: #52665a;
+  background: var(--paper);
+  color: var(--ink);
+  min-height: calc(100dvh - 96px);
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.guide-wrap {
+  width: min(1120px, 92%);
+  margin: auto;
+  padding-bottom: 4rem;
+}
+.guide-crumb {
+  color: var(--muted);
+  font-size: 0.875rem;
+  padding-bottom: 1rem;
+}
+.guide-title {
+  background: #153a2c;
+  border-radius: 12px;
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+.guide .guide-title h1 {
+  font-size: clamp(1.35rem, 3vw, 2.1rem);
+  font-weight: 850;
+  line-height: 1.4;
+  color: white;
+  margin: 0;
+  text-wrap: balance;
+}
+.guide-title p {
+  color: #e3f0db;
+  font-size: 0.94rem;
+  margin-top: 0.4rem;
+}
+.guide-grid {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  margin-top: 1.25rem;
+}
+.guide-nav,
+.guide-list,
+.guide-notice {
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  border-radius: 12px;
+}
+.guide-nav {
+  padding: 0.5rem;
+  display: grid;
+  gap: 0.25rem;
+}
+.guide-label {
+  font-weight: 700;
+  padding: 0.4rem 0.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.guide-nav a {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.65rem 0.5rem;
+  border-radius: 8px;
+  min-height: 44px;
+  font-size: 0.925rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.guide-nav a[aria-current],
+.guide-nav a:hover,
+.guide details[open] summary,
+.guide-pending {
+  background: var(--soft);
+  color: var(--ink);
+}
+.guide details + details {
+  border-top: 1px solid var(--edge);
+}
+.guide summary,
+.guide-answer {
+  display: grid;
+  grid-template-columns: 1.65rem minmax(0, 1fr);
+  gap: 0.55rem;
+  padding: 1.15rem clamp(0.8rem, 2vw, 1.5rem);
+}
+.guide summary {
+  border: 0;
+  grid-template-columns: 1.65rem minmax(0, 1fr) 1.25rem;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 1.65;
+}
+.guide details:first-child summary {
+  border-radius: 11px 11px 0 0;
+}
+.guide summary::-webkit-details-marker {
+  display: none;
+}
+.guide summary b,
+.guide-answer b,
+.guide-icon {
+  color: var(--link);
+  font-size: 1.1rem;
+}
+.guide-icon::before {
+  content: "+";
+}
+.guide details[open] .guide-icon::before {
+  content: "−";
+}
+.guide-contact {
+  margin-top: 1.25rem;
+  color: var(--muted);
+}
+.guide-answer a,
+.guide-contact a,
+.guide-crumb a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.guide-notice {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.guide .guide-notice h2 {
+  margin: 0 0 0.85rem;
+  font-weight: 800;
+  font-size: 1.3rem;
+  line-height: 1.5;
+}
+.guide-pending {
+  border-radius: 9px;
+  padding: 1rem;
+  margin-top: 1.25rem;
+  font-weight: 700;
+}
+.la.guide :focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .guide-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .guide-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 0.3rem;
+  }
+  .guide-label,
+  .guide-nav span {
+    display: none;
+  }
+  .guide-nav a {
+    justify-content: center;
+    flex: auto;
+    font-size: 0.875rem;
+    padding: 0.4rem 0.3rem;
+  }
+  .guide summary,
+  .guide-answer {
+    gap: 0.3rem;
+    padding: 1rem 0.75rem;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .la.guide {
+    --paper: #17201d;
+    --panel: #202c27;
+    --ink: #eef5ed;
+    --soft: #334a3d;
+    --link: #b6edb2;
+    --edge: #485c51;
+    --muted: #c2d2c8;
+    color-scheme: dark;
+  }
+  body:has(.guide),
+  html:has(.guide),
+  body:has(.guide) main {
+    background: #17201d;
+  }
+}
