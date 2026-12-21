@@ -58,7 +58,7 @@ function Line({
         <div className="by">
           {!committee && <b>{m.side === "q" ? "質問" : "答弁"}</b>}
           <strong>{m.who}</strong>
-          <small>{m.tm}</small>
+          {m.tm && <small>{m.tm}</small>}
         </div>
         <p>{m.text}</p>
       </div>

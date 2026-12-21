@@ -150,24 +150,6 @@
 .li-card th:first-child {
   text-align: left;
 }
-.li-card ol {
-  margin: 24px 0 0 7px;
-}
-.li-card li {
-  position: relative;
-  border-left: 2px solid #c1e1da;
-  padding: 0 0 20px 20px;
-}
-.li-card li:before {
-  content: "";
-  position: absolute;
-  left: -7px;
-  top: 6px;
-  background: #007563;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-}
 @media (max-width: 760px) {
   .li-page,
   .li-nav {

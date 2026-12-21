@@ -34,8 +34,33 @@ it("録画の発言者と本文を検索し、進行、質問、答弁の順を�
   expect(html).toContain(day.video);
   expect(html).toContain("公式会議録");
   expect(html).toContain("2発言");
+  expect(html).not.toContain("<small></small>");
   expect(html).not.toContain(">答弁<");
   expect(html).toContain('id="msg-2"');
+});
+it("同じ話者の連続発言も個別の吹き出しとリンク先を保つ", () => {
+  const { flash } = readCouncil({
+    ...input,
+    flash: [
+      {
+        ...day,
+        title: "一般質問",
+        chat: [
+          day.chat[1],
+          { ...day.chat[1], text: "内訳は？", tm: "録画0:03頃" },
+          day.chat[2],
+        ],
+      },
+    ],
+  });
+  const html = renderToStaticMarkup(
+    <Flash day={flash[0]} days={flash} base="/city" />
+  );
+  expect(html.match(/class="speech"/g)).toHaveLength(3);
+  expect(html).toMatch(
+    /id="msg-0".*録画0:01頃.*件数は？.*id="msg-1".*録画0:03頃.*内訳は？.*id="msg-2".*３件です。/
+  );
+  expect(hits(flash[0].chat, "田中")).toEqual([0, 1]);
 });
 it("同日の会議をまとめ、質問と答弁は発言ごとに表示する", () => {
   const { flash } = readCouncil({
