@@ -136,10 +136,6 @@
 .timeline > li {
   margin-top: 20px;
 }
-.timeline > li:not(:first-child) {
-  padding-left: 20px;
-  border-left: 2px solid #c4d6c7;
-}
 .timeline .li-card {
   overflow: visible;
 }
@@ -153,7 +149,7 @@
   display: block;
   background: #fff2df;
   padding: 12px 16px;
-  border-left: 4px solid #bb6523;
+  border-radius: 12px;
   margin: 14px 0;
   color: #6f3515;
 }
@@ -290,51 +286,91 @@
   display: none;
 }
 .flash li.notice {
-  font-size: 1.13rem;
-  font-weight: 800;
-  margin: 24px 0 12px;
+  text-align: center;
+  margin: 28px auto 20px;
+  max-width: 95%;
+}
+.flash li.notice span {
+  display: inline-block;
+  text-align: start;
+  background: #e4e9e3;
+  color: #405447;
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 7px 16px;
+  border-radius: 16px;
 }
 .flash .speech {
-  border-left: 4px solid currentColor;
-  border-radius: 8px 16px 16px 8px;
-  padding: 18px 22px;
-  background: #e4f2e7;
+  --bubble: #daf2de;
+  width: fit-content;
+  max-width: min(82%, 42rem);
   color: #165236;
 }
 .flash .a .speech {
-  background: #e9f1fb;
+  --bubble: #deecfc;
+  margin-left: auto;
   color: #1b5083;
 }
 .flash .by {
   flex-wrap: wrap;
-  font-size: 0.95rem;
+  gap: 4px 8px;
+  font-size: 0.9rem;
+}
+.flash .a .by {
+  flex-direction: row-reverse;
 }
 .flash .by b {
-  background: #185737;
-  color: white;
-  padding: 2px 9px;
-  border-radius: 6px;
-}
-.flash .a .by b {
-  background: #245885;
+  background: var(--bubble);
+  padding: 1px 9px;
+  border-radius: 20px;
+  font-size: 0.8rem;
 }
 .flash .by strong {
-  font-size: 1rem;
+  font-size: 0.96rem;
   color: inherit;
 }
 .flash .by small {
-  margin-left: auto;
+  font-size: 0.78rem;
+  color: #52655c;
 }
 .flash .speech p {
+  position: relative;
+  background: var(--bubble);
+  border-radius: 20px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 14px 20px;
   white-space: pre-wrap;
-  line-height: 1.95;
+  line-height: 1.85;
   color: #14251c;
-  margin-top: 8px;
+  margin: 7px 0 0 10px;
 }
-.flash li:is([data-hit="true"], :target) {
+.flash .a .speech p {
+  margin-inline: auto 10px;
+}
+.flash .speech p::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: -9px;
+  width: 16px;
+  height: 16px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 20%, 100% 100%);
+}
+.flash .a .speech p::before {
+  left: auto;
+  right: -9px;
+  transform: scaleX(-1);
+}
+.flash .q + .a,
+.flash .a + .q {
+  margin-top: 24px;
+}
+.flash li:is([data-hit="true"], :target) > span,
+.flash li:is([data-hit="true"], :target) > .speech > p {
   outline: 3px solid #be7410;
   outline-offset: 3px;
-  border-radius: 10px;
 }
 @media (max-width: 840px) {
   .feature-columns,
@@ -366,11 +402,11 @@
     gap: 0 16px;
     font-size: 0.87rem;
   }
-  .timeline > li:not(:first-child) {
-    padding-left: 10px;
-  }
   .flash .speech {
-    padding: 14px;
+    max-width: 91%;
+  }
+  .flash .speech p {
+    padding: 12px 15px;
   }
   .flash .tools {
     position: static;
@@ -396,9 +432,6 @@
   }
   .flash .edges {
     margin-left: auto;
-  }
-  .flash .by small {
-    width: 100%;
   }
   .fiscal-row {
     gap: 5px;
