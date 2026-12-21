@@ -106,7 +106,9 @@ function generate(level: "normal" | "hard") {
       '\n@source "../";\n' +
       read("lite/footer.css") +
       (enabled ? "\n" + read("lite/insights.css") : "") +
-      (portal ? "\n" + read("lite/portal.css") : "") +
+      (portal
+        ? "\n" + read("lite/portal.css") + "\n" + read("lite/archive.css")
+        : "") +
       (data.flash.length ? "\n" + read("lite/flash.css") : "")
   );
   write(
@@ -169,7 +171,7 @@ function generate(level: "normal" | "hard") {
       layout,
       read(layout).replace(
         "if (isWide) {",
-        `if(pathname==="/"||/^\\/(budget|themes|flash\\/[^/]+|sessions\\/[^/]+)\\/?$/.test(pathname)){
+        `if(pathname==="/"||/^\\/(budget|themes|flash\\/[^/]+|sessions\\/[^/]+(?:\\/(?:bills|questions))?|(?:bills|questions)(?:\\/[^/]+)?|committees\\/[^/]+\\/[^/]+)\\/?$/.test(pathname)){
       return <div style={{paddingTop:96}}>{children}</div>;
     }
     if (isWide) {`
@@ -193,14 +195,18 @@ export default async function Page({params}:{params:Promise<{id:string}>}){
 }`
       );
     }
-    if (sessions.length)
-      write(
-        "src/app/(main)/sessions/[slug]/page.tsx",
-        `
-import {PortalHome} from "../../../../../../lite/portal-home";
-export function generateStaticParams(){return ${JSON.stringify(sessions.map(({ slug }) => ({ slug })))};}
-export default async function Page({params}:{params:Promise<{slug:string}>}){const {slug}=await params;return <PortalHome {...${overview}} view="session" slug={slug}/>}`
-      );
+    write(
+      "src/archive.ts",
+      `
+import {archivePage} from "../../lite/archive";
+import type {PublicData} from "../../lite/adapter";
+import payload from "./public-data.json";
+import portal from "./portal.json";
+import type {Portal} from "../../lite/portal-utils";
+export const renderArchive = (view:Parameters<typeof archivePage>[2],params:Parameters<typeof archivePage>[3])=>
+ archivePage(payload as unknown as PublicData,portal as unknown as Portal,view,params);`
+    );
+    write("src/portal.json", JSON.stringify(portal));
   }
   function insightPage(
     route: string,
@@ -267,7 +273,16 @@ export default function Notice(){return <LegalPageLayout title="${title}" classN
     );
   }
   const slugs = sessions.map(({ slug }) => ({ slug }));
+  const archiveViews: Record<string, string> = {
+    "sessions/[slug]": "session",
+    "sessions/[slug]/bills": "bills",
+    "sessions/[slug]/questions": "questions",
+    "bills/[id]": "bill",
+    "questions/[id]": "question",
+    "committees/[slug]/[meetingId]": "meeting",
+  };
   const routes: Record<string, object[] | null> = {
+    ...(portal ? { "sessions/[slug]": slugs } : {}),
     "": null,
     bills: null,
     questions: null,
@@ -294,6 +309,19 @@ export default function Notice(){return <LegalPageLayout title="${title}" classN
         file,
         `import {PortalHome} from "../../../../lite/portal-home";
 export default function Page(){return <PortalHome {...${JSON.stringify(portal)}}/>}`
+      );
+      continue;
+    }
+    if (portal && archiveViews[route]) {
+      write(
+        file,
+        `
+import {renderArchive} from "@/archive";
+type Props={params:Promise<Record<string,string>>};
+export function generateStaticParams(){return ${JSON.stringify(params)}}
+const render=async({params}:Props)=>renderArchive("${archiveViews[route]}",await params);
+export async function generateMetadata(props:Props){return {title:(await render(props)).title+" | "+${JSON.stringify(site.name)}}}
+export default async function Page(props:Props){return (await render(props)).body}`
       );
       continue;
     }
