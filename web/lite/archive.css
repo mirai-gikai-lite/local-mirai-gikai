@@ -1,13 +1,13 @@
-html:has(.la),
-body:has(.la),
+html:has(.la, .news),
+body:has(.la, .news),
 .la {
   background: #f5f5f1;
 }
-body:has(.la) .lp header {
+body:has(.la, .news) .lp header {
   inset: 0 0 auto;
   background: #153a2c;
 }
-body:has(.la) .lp header .wrap {
+body:has(.la, .news) .lp header .wrap {
   width: min(1120px, 96%);
   background: transparent;
   box-shadow: none;
@@ -15,17 +15,17 @@ body:has(.la) .lp header .wrap {
   padding-inline: 0;
   height: 72px;
 }
-body:has(.la) .lp header :is(.brand, .setting, #toggle) {
+body:has(.la, .news) .lp header :is(.brand, .setting, #toggle) {
   color: white;
 }
-body:has(.la) .lp header .brand span {
+body:has(.la, .news) .lp header .brand span {
   color: #d4f28d;
 }
-body:has(.la) .lp .brand img {
+body:has(.la, .news) .lp .brand img {
   background: white;
   border-radius: 50%;
 }
-body:has(.la) .lp .setting[aria-checked="true"] i {
+body:has(.la, .news) .lp .setting[aria-checked="true"] i {
   background: #56821d;
 }
 .la {

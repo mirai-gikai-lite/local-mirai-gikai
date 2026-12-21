@@ -46,6 +46,64 @@ function fixture() {
   );
 }
 describe("自治体トップ", () => {
+  it("予算、特集、直近の要約と新しい会期の質問一覧を区別する", () => {
+    const q = example.general_questions[0];
+    const data = readCouncil({
+      ...example,
+      site: { ...example.site, home: {} },
+      budgets: [
+        { year: 2026, total: 12500000, expenses: { 教育費: 12500000 } },
+      ],
+      themes: [
+        {
+          id: "books",
+          name: "読書",
+          steps: [{ sessionId: "s1", text: "図書館" }],
+        },
+      ],
+      council_sessions: [
+        ...example.council_sessions,
+        { id: "next", name: "翌年の会期", start_date: "2027-01-01" },
+      ],
+      general_questions: [
+        {
+          ...q,
+          topics: [
+            {
+              title: "取り下げ",
+              outcome: "withdrawn",
+              question_summary: "",
+              answer_summary: "",
+            },
+            ...q.topics,
+          ],
+        },
+        { ...q, id: "next-q", council_session_id: "next", topics: [] },
+      ],
+    });
+    const portal = buildPortal(
+      data,
+      adapt(data, "2027-01-02"),
+      "/city",
+      "normal",
+      false,
+      "",
+      false
+    );
+    const html = renderToStaticMarkup(<PortalHome {...portal} />);
+    expect(html).toContain("125.0億円");
+    expect(html).toContain("/city/themes/#books");
+    expect(html).toContain("/city/questions/q1/#topic-2");
+    expect(html).toContain("/city/sessions/next/questions/");
+    expect(html).not.toContain("議会速報");
+  });
+  it("会期未登録ならリンク切れを作らない", () => {
+    const html = renderToStaticMarkup(
+      <PortalHome {...fixture()} sessions={[]} bills={[]} />
+    );
+    expect(html).not.toContain("#years");
+    expect(html).toContain("データ準備中");
+  });
   it("閉会日未登録でも確認済み日程までの委員会を表示し、閉会とは断定しない", () => {
     const data = readCouncil({
       ...example,
