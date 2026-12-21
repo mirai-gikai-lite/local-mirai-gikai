@@ -117,7 +117,9 @@ function generate(level: "normal" | "hard") {
           read("lite/news-home.css")
         : "") +
       (data.flash.length ? "\n" + read("lite/flash.css") : "") +
-      (enabled || data.flash.length ? "\n" + read("lite/reader.css") : "")
+      (enabled || data.flash.length ? "\n" + read("lite/reader.css") : "") +
+      "\n" +
+      read("lite/support.css")
   );
   write(
     "src/app/layout.tsx",
@@ -145,7 +147,6 @@ function generate(level: "normal" | "hard") {
         ""
       )
   );
-  write("src/app/faq/page.tsx", read("src/app/faq/page.tsx"));
   // The Lite footer already covers sources, accuracy and FAQ on every route.
   write(
     "src/features/bills/client/components/bill-detail/bill-disclaimer.tsx",
@@ -179,7 +180,7 @@ function generate(level: "normal" | "hard") {
       layout,
       read(layout).replace(
         "if (isWide) {",
-        `if(pathname==="/"||/^\\/(members(?:\\/[^/]+)?|sessions|committees(?:\\/[^/]+)?|budget|themes|flash\\/[^/]+|sessions\\/[^/]+(?:\\/(?:bills|questions))?|(?:bills|questions)(?:\\/[^/]+)?|committees\\/[^/]+\\/[^/]+)\\/?$/.test(pathname)){
+        `if(pathname==="/"||/^\\/(faq|terms|privacy|members(?:\\/[^/]+)?|sessions|committees(?:\\/[^/]+)?|budget|themes|flash\\/[^/]+|sessions\\/[^/]+(?:\\/(?:bills|questions))?|(?:bills|questions)(?:\\/[^/]+)?|committees\\/[^/]+\\/[^/]+)\\/?$/.test(pathname)){
       return <div style={{paddingTop:96}}>{children}</div>;
     }
     if (isWide) {`
@@ -272,20 +273,22 @@ ${nav}
         })
       ),
     });
-  // Don't publish the DB template's jurisdiction or chat data policy as a municipality's own.
-  for (const [route, title] of [
-    ["terms", "利用規約"],
-    ["privacy", "プライバシーポリシー"],
-  ]) {
+  // Only the static site uses the read-only notices, never the DB service policies.
+  for (const route of ["faq", "terms", "privacy"]) {
     write(
       `src/app/(main)/${route}/page.tsx`,
       `
-import {LegalPageLayout,LegalParagraph} from "@/components/layouts/legal-page-layout";
-import {siteConfig} from "@/config/site.config";
-export default function Notice(){return <LegalPageLayout title="${title}" className="pt-24 md:pt-12">
- <LegalParagraph>このサイトは議会情報の閲覧専用です。AIチャット、インタビュー、投稿機能はありません。</LegalParagraph>
- <LegalParagraph>${title}の詳細は準備中です。お問い合わせは <a className="underline" href={siteConfig.operator.contactUrl}>{siteConfig.operator.name}</a> までお願いします。</LegalParagraph>
-</LegalPageLayout>}`
+import { SupportPage, titles } from "../../../../../lite/support";
+import { siteConfig } from "@/config/site.config";
+${route === "faq" ? 'import { faqs } from "@/features/faq/faq-items";' : ""}
+export const metadata = {
+ title: titles.${route} + " | " + siteConfig.siteName,
+ ${route === "faq" ? 'description: siteConfig.siteName + "に関するよくあるご質問",' : ""}
+};
+export default function Page(){
+ return <SupportPage view="${route}" base={${JSON.stringify(base)}} operator={siteConfig.operator} siteName={siteConfig.siteName}
+ ${route === "faq" ? "items={faqs.filter(item => !item.requiresChat)}" : ""} />;
+}`
     );
   }
   const slugs = sessions.map(({ slug }) => ({ slug }));
