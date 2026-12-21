@@ -81,7 +81,10 @@ describe("横断ページ", () => {
       themes: [
         {
           ...theme,
-          steps: [...theme.steps, { sessionId: "s2", text: "改定" }],
+          steps: [
+            ...theme.steps,
+            { sessionId: "s2", text: "改定案は1億2,000万円。" },
+          ],
         },
       ],
     });
@@ -101,6 +104,12 @@ describe("横断ページ", () => {
       />
     );
     expect(html).toContain("/test/sessions/s2/bills/");
+    expect(html).toContain("直近の掲載会期");
+    expect(html).toContain("<strong>1億2,000万円</strong>");
+    expect(html).toContain("これまでの議論");
+    expect(html.indexOf("/test/sessions/s2/bills/")).toBeLessThan(
+      html.indexOf("/test/sessions/s1/bills/")
+    );
     expect(html).not.toContain("/questions/");
   });
 });

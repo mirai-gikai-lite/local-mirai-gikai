@@ -33,6 +33,25 @@ it("録画の発言者と本文を検索し、進行、質問、答弁の順を�
   expect(html).toContain("/city/flash/meeting/");
   expect(html).toContain(day.video);
   expect(html).toContain("公式会議録");
+  expect(html).toContain("2発言");
+  expect(html).not.toContain(">答弁<");
+  expect(html).toContain('id="msg-2"');
+});
+it("同日の会議をまとめ、質問と答弁は発言ごとに表示する", () => {
+  const { flash } = readCouncil({
+    ...input,
+    flash: [
+      { ...day, title: "一般質問" },
+      { ...day, id: "other" },
+    ],
+  });
+  const html = renderToStaticMarkup(
+    <Flash day={flash[0]} days={flash} base="/city" />
+  );
+  expect(html).toContain("/city/flash/other/");
+  expect(html.match(/<summary>2026\/12\/02<\/summary>/g)).toHaveLength(1);
+  expect(html).toContain(">質問<");
+  expect(html).toContain(">答弁<");
 });
 it("速報なしの従来データも使え、会期違い・不正なリンク・発言のない速報は拒否する", () => {
   expect(readCouncil(example).flash).toEqual([]);
