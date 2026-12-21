@@ -112,6 +112,8 @@ function generate(level: "normal" | "hard") {
           "\n" +
           read("lite/archive.css") +
           "\n" +
+          read("lite/directory.css") +
+          "\n" +
           read("lite/news-home.css")
         : "") +
       (data.flash.length ? "\n" + read("lite/flash.css") : "") +
@@ -177,7 +179,7 @@ function generate(level: "normal" | "hard") {
       layout,
       read(layout).replace(
         "if (isWide) {",
-        `if(pathname==="/"||/^\\/(budget|themes|flash\\/[^/]+|sessions\\/[^/]+(?:\\/(?:bills|questions))?|(?:bills|questions)(?:\\/[^/]+)?|committees\\/[^/]+\\/[^/]+)\\/?$/.test(pathname)){
+        `if(pathname==="/"||/^\\/(members(?:\\/[^/]+)?|sessions|committees(?:\\/[^/]+)?|budget|themes|flash\\/[^/]+|sessions\\/[^/]+(?:\\/(?:bills|questions))?|(?:bills|questions)(?:\\/[^/]+)?|committees\\/[^/]+\\/[^/]+)\\/?$/.test(pathname)){
       return <div style={{paddingTop:96}}>{children}</div>;
     }
     if (isWide) {`
@@ -288,6 +290,11 @@ export default function Notice(){return <LegalPageLayout title="${title}" classN
   }
   const slugs = sessions.map(({ slug }) => ({ slug }));
   const archiveViews: Record<string, string> = {
+    members: "people",
+    "members/[slug]": "profile",
+    committees: "archive",
+    "committees/[slug]": "history",
+    sessions: "years",
     "sessions/[slug]": "session",
     "sessions/[slug]/bills": "bills",
     "sessions/[slug]/questions": "questions",
@@ -332,7 +339,7 @@ export default function Page(){return <PortalHome {...${JSON.stringify(portal)}}
         `
 import {renderArchive} from "@/archive";
 type Props={params:Promise<Record<string,string>>};
-export function generateStaticParams(){return ${JSON.stringify(params)}}
+${params ? `export function generateStaticParams(){return ${JSON.stringify(params)}}` : ""}
 const render=async({params}:Props)=>renderArchive("${archiveViews[route]}",await params);
 export async function generateMetadata(props:Props){return {title:(await render(props)).title+" | "+${JSON.stringify(site.name)}}}
 export default async function Page(props:Props){return (await render(props)).body}`

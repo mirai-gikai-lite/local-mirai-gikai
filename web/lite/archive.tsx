@@ -11,6 +11,7 @@ import {
   QuestionList,
 } from "./archive-controls";
 import { relatedBill, reviewResult } from "./archive-links";
+import { type DirectoryView, directoryPage } from "./directory";
 import {
   type Card,
   category,
@@ -22,7 +23,14 @@ import {
 type Meeting = PublicData["meetings"][number];
 type Bill = PublicData["bills"][number];
 type Params = { slug?: string; id?: string; meetingId?: string };
-type View = "session" | "bills" | "questions" | "bill" | "question" | "meeting";
+type View =
+  | "session"
+  | "bills"
+  | "questions"
+  | "bill"
+  | "question"
+  | "meeting"
+  | DirectoryView;
 function meetingsByName(s: Period) {
   const groups = new Map<string, Period["committees"]>();
   for (const c of s.committees) {
@@ -281,6 +289,14 @@ export function archivePage(
   view: View,
   params: Params
 ) {
+  if (
+    view === "years" ||
+    view === "people" ||
+    view === "profile" ||
+    view === "archive" ||
+    view === "history"
+  )
+    return directoryPage(model, portal, view, params.slug);
   const {
     sessions,
     config: { base },

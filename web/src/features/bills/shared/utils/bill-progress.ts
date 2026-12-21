@@ -10,6 +10,8 @@ const STATUS_TO_STEP: Record<BillStatusEnum, number> = {
   consented: 4,
   ratified: 4,
   advisory_response: 4,
+  withdrawn: 4,
+  not_adopted: 4,
   approved: 4,
   rejected: 4,
   adopted: 4,

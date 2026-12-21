@@ -1,0 +1,176 @@
+.directory {
+  color-scheme: light;
+}
+.directory .columns {
+  margin-top: 26px;
+}
+.directory .directory-grid {
+  grid-template-columns: 225px minmax(0, 1fr);
+  gap: 24px;
+}
+.directory .dir-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+.directory .dir-options button,
+.directory .dir-count button {
+  border-radius: 24px;
+  background: white;
+  padding: 9px 15px;
+  border: 1px solid var(--rule);
+  min-height: 44px;
+  font-size: 0.93rem;
+  font-weight: 700;
+  text-align: left;
+}
+.directory aside .dir-options button {
+  width: 100%;
+  border-radius: 10px;
+  border-color: transparent;
+}
+.directory .dir-options button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+.directory .dir-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 17px;
+  background: white;
+  border: 1px solid #abbfb1;
+  border-radius: 14px;
+}
+.directory .dir-search input {
+  font-size: 1rem;
+}
+.directory .dir-count {
+  margin: 12px 0;
+  min-height: 44px;
+}
+.directory .roster {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.directory .person,
+.directory .entry {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+}
+.directory .person {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+}
+.directory .person > span {
+  display: grid;
+  place-items: center;
+  background: #e5eddf;
+  color: var(--green);
+  font-size: 1.35rem;
+  font-weight: 800;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.directory .person b,
+.directory .subject {
+  color: #146246;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.directory .person h3 {
+  font-size: 1.25rem;
+  margin: 4px 0 14px;
+}
+.directory .entry a {
+  display: block;
+}
+.directory .entry p {
+  font-size: 0.96rem;
+  line-height: 1.85;
+  color: #365044;
+}
+.directory .entry h3 {
+  font-size: 1.19rem;
+}
+.directory .subject {
+  padding: 10px 0;
+  min-height: 44px;
+}
+.directory .subject:first-of-type {
+  margin-top: 10px;
+}
+.directory .records {
+  display: grid;
+  gap: 14px;
+}
+.directory aside section {
+  margin-top: 26px;
+}
+.directory aside section h3 {
+  font-size: 0.9rem;
+  color: #52665a;
+}
+.directory .activity h2 {
+  margin-top: 0;
+}
+.directory .entry small {
+  color: #146246;
+  font-weight: 700;
+}
+.directory .lead .source {
+  color: #153a2c;
+}
+@media (max-width: 1050px) {
+  .directory .roster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .directory .directory-grid,
+  .directory .roster {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .directory .directory-grid aside {
+    background: transparent;
+    padding: 0;
+  }
+  .directory aside .dir-options button {
+    width: auto;
+    border: 1px solid var(--rule);
+    border-radius: 22px;
+  }
+  .directory .dir-options {
+    gap: 6px;
+  }
+  .directory .dir-options button {
+    padding: 8px 12px;
+  }
+  .directory .person {
+    flex-direction: row;
+    align-items: center;
+    padding: 15px;
+  }
+  .directory .person h3 {
+    margin: 0;
+  }
+  .directory .person small,
+  .directory .entry small {
+    font-size: 0.84rem;
+  }
+  .directory .entry {
+    padding: 16px;
+  }
+  .directory .directory-grid aside h2 {
+    font-size: 1rem;
+    margin: 0;
+  }
+}

@@ -186,7 +186,7 @@ pnpm check:json
 - site は name、operator、sourceCodeUrl（稼働版のソース）、updated（YYYY-MM-DD）が必須。cityName に自治体名、councilUrl に公式案内、contactUrl に問い合わせ先を設定します。架空データには sample、初期準備中には preparing を true に設定します。
 - council_sessions は必須の配列。掲載する会期だけを渡します。各配列内の id は重複しない英数字始まりの文字列（英数字・ハイフン・アンダースコア、128文字以内）です。DBとの照合には元のUUIDを維持します。
 - bills と general_questions は council_session_id で会期を指定します。質問の topics は質問・答弁の配列です。
-- bills の status は地方版の既存値に加えて、JSON版では `certified`（認定）、`consented`（同意）、`ratified`（承認）、`advisory_response`（答申）を使用できます。`approved` は可決専用です。議案名から推定せず、公式の議決結果に合わせてください。これら4値はSupabaseへの直接登録には使えません。
+- bills の status は地方版の既存値に加えて、JSON版では `certified`（認定）、`consented`（同意）、`ratified`（承認）、`advisory_response`（答申）、`withdrawn`（撤回）、`not_adopted`（不採択）を使用できます。`approved` は可決専用です。議案名から推定せず、公式の議決結果に合わせてください。これら6値はSupabaseへの直接登録には使えません。
 - bill_contents、faction_stances、bill_member_stances は bill_id で議案に紐づけます。会派の type と議員の stance は異なる列です。faction_id は factions、member_id は council_members を参照します。
 - committee_meetings は日付順で独立して表示します。committee_meeting_topics の meeting_id は委員会の開催IDです。
 - 議案・質問・委員会は publish_status が published の行だけを表示します。draft と coming_soon、およびその解説や賛否は表示しません。名簿は is_active が true の議員のみ。過去の採決には当時の議員名も表示します。
@@ -194,3 +194,12 @@ pnpm check:json
 
 通常版の管理画面・AI・投稿機能は起動しません。横断検索・記者会見・逐語録は未対応です。利用規約とプライバシーポリシーの詳細は準備中と表示します。
 取り込みや自動配信は別工程です。テストは `pnpm --filter web exec vitest run lite` で実行できます。
+
+## 会期を横断する名簿と活動履歴
+
+`site.home` のあるサイトで以下の任意項目を使用できます。
+
+- `council_members` の `name_kana`、`committee_names`（名称の配列）、`unaffiliated`（無所属と確認した場合のみ true）は名簿掲載時点の値です。
+- `general_questions[].questioner_id`、`flash[].memberIds`（録画で質問・進行を担当した議員のID配列）に議員マスタのIDを明示します。質問日は開会日を第1日とした `session_day` で表示します。
+- `committee_meetings` の `committee_kind` は委員会の種別、`evidence` は minutes（会議録）、video（録画）、schedule（日程等）のいずれかです。`attendance` は会議録の出席者に限って `[{"member_id":"m1","spoke":false}]` の形式で記載します。本人の発言を確認した場合だけ true にします。
+- 氏名での自動結合は行いません。改選前の記録は当時の氏名・発言と公式資料で本人を確認し、同姓同名などで区別できない場合はIDを省略します。
